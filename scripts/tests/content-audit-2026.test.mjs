@@ -13,7 +13,15 @@ const a=(pid,cid)=>d.appearances.find(a=>a.id===pid+'::'+cid);
 test('content expansion preserves every existing character, appearance and episode URL',()=>{
   for(const [key,values] of Object.entries({characters:d.c,appearances:d.appearances,episodes:Object.values(d.episodes)})){
     const ids=new Set(values.map(x=>x.id));
-    for(const id of ledger.preservedIds[key])assert.ok(ids.has(id),key+': '+id);
+    // Three formerly misclassified screen appearances were deliberately moved to story references.
+    const reclassified={'thor2::steve':'portrayal','gotg2::adam-warlock':'offscreen','ffh::hill':'portrayal'};
+    for(const id of ledger.preservedIds[key]){
+      if(key==='appearances'&&reclassified[id]){
+        const [projectId,characterId]=id.split('::');
+        assert.ok(!ids.has(id),'incorrect screen appearance: '+id);
+        assert.ok(d.storyReferences.some(r=>r.projectId===projectId&&r.characterId===characterId&&r.kind===reclassified[id]),'missing reclassified reference: '+id);
+      }else assert.ok(ids.has(id),key+': '+id);
+    }
   }
   assert.equal(ledger.findings.length,110);
 });

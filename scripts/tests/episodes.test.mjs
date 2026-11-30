@@ -122,3 +122,25 @@ test('two Visions, radio voices and mid-credit appearances have distinct episode
   assert.ok(!g.appearanceCredit(g.P.wandavision,'pietro',g.EREG[id(8)]).performer.includes('Джонсон'));
   const legacy=g.ref('p.wandavision.post.0');assert.equal(legacy[0],g.D.episodes[id(9)].post[0]);
 });
+
+test('characters follow the story and contain first appearances on project and episode pages',t=>{
+  const s=loadGuide();t.after(s.close);const {g,doc}=s;
+  g.SPO.mode='off';editMode(g);
+  function check(route,plot,cast,firsts){
+    g.go(route);
+    const story=doc.querySelector('[data-bk="'+plot+'"]');
+    const people=doc.querySelector('[data-bk="'+cast+'"]');
+    assert.ok(story&&people,route);
+    assert.equal(story.nextElementSibling,people,route);
+    assert.ok(people.querySelector('[data-bk="'+firsts+'"]'),route);
+  }
+  check('f-iron-man','p.story','p.who','p.firsts');
+  const series=g.P.wandavision;
+  assert.ok(series);
+  check('f-'+series.id,'p.story','p.who','p.firsts');
+  const ep=series.eps.find(e=>e.meta.plot&&e.meta.firsts.length&&e[3].length);
+  assert.ok(ep);
+  check('ep-'+ep.id,'ep.plot','ep.cast','ep.firsts');
+  g.ADM.edit=false;g.go('f-iron-man');
+  assert.match(doc.querySelector('.who').textContent,/Впервые появляются в КВМ/);
+});
