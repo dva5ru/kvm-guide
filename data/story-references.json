@@ -91,6 +91,17 @@
 {"id":"ref-088","projectId":"hawkeye","characterId":"fisk","kind":"offscreen","text":"Фиск стоит за действиями Спортивной мафии; его участие раскрывается через расследование Кейт и Клинта."},
 {"id":"ref-089","projectId":"bnd","characterId":"may","kind":"offscreen","text":"После гибели тёти Мэй Питер продолжает следовать её принципу ответственности, стараясь защищать Нью-Йорк в одиночку."},
 {"id":"ref-090","projectId":"bnd","characterId":"strange","kind":"offscreen","text":"Заклинание Стрэнджа из предыдущего фильма оставило Питера без прежних связей с Эм-Джей и Недом."},
-{"id":"ref-091","projectId":"dd-ba-1","characterId":"foggy","kind":"offscreen","text":"Гибель Фогги заставляет Мэтта отказаться от образа Сорвиголовы; спустя время он вновь сталкивается с выбором между законом и линчевательством."}
+{"id":"ref-091","projectId":"dd-ba-1","characterId":"foggy","kind":"offscreen","text":"Гибель Фогги заставляет Мэтта отказаться от образа Сорвиголовы; спустя время он вновь сталкивается с выбором между законом и линчевательством."},
+{"id":"ref-092","projectId":"wandavision","characterId":"carol","kind":"voice","text":"Во время возвращения Моники в больнице звучит реплика Кэрол из её детства.","episodeId":"wandavision-s1-e4"},
+{"id":"ref-093","projectId":"wandavision","characterId":"maria-rambeau","kind":"voice","text":"Возвращение Моники сопровождается архивным голосом её матери Марии.","episodeId":"wandavision-s1-e4"},
+{"id":"ref-094","projectId":"ragnarok","characterId":"loki","kind":"portrayal","text":"Асгардский актёр играет Локи в спектакле о его предполагаемой гибели."},
+{"id":"ref-095","projectId":"ragnarok","characterId":"thor","kind":"portrayal","text":"Асгардский актёр изображает Тора, скорбящего по Локи."},
+{"id":"ref-096","projectId":"thor-lt","characterId":"hela","kind":"portrayal","text":"В Новом Асгарде актриса изображает Хелу в спектакле о смерти Одина."},
+{"id":"ref-097","projectId":"thor-lt","characterId":"odin","kind":"portrayal","text":"На сцене Нового Асгарда актёр воспроизводит смерть Одина."},
+{"id":"ref-098","projectId":"thor-lt","characterId":"loki","kind":"archive","text":"В рассказе Корга о прошлом Тора используются кадры с Локи из предыдущих фильмов."},
+{"id":"ref-099","projectId":"thor-lt","characterId":"frigga","kind":"archive","text":"В начале фильма рассказ о жизни Тора сопровождается архивными кадрами с Фриггой."},
+{"id":"ref-100","projectId":"iron-man","characterId":"howard","kind":"archive","text":"В презентации о жизни Тони используются изображения его отца, основателя компании Stark Industries."},
+{"id":"ref-101","projectId":"gotg2","characterId":"adam-warlock","kind":"offscreen","text":"В сцене после титров Аиша показывает кокон создаваемого существа и называет его Адамом."},
+{"id":"ref-102","projectId":"thor2","characterId":"steve","kind":"portrayal","text":"Локи на короткое время принимает облик Стива Роджерса, подражая его внешности и речи."}
 ]
 }
