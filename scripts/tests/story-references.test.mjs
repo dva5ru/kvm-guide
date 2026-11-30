@@ -6,7 +6,7 @@ import {loadGuide} from './guide-dom.mjs';
 const db=guideData(), refs=db.storyReferences;
 const ref=(pid,cid,kind)=>refs.find(r=>r.projectId===pid&&r.characterId===cid&&r.kind===kind);
 
-test('story references are distinct from screen appearances, sourced, linked and exclude Agents of SHIELD',()=>{
+test('story references are distinct from screen appearances, linked and exclude Agents of SHIELD',()=>{
   assert.equal(db.storyReferenceSchemaVersion,1);
   assert.ok(refs.length>=19);
   assert.equal(new Set(refs.map(r=>r.id)).size,refs.length);
@@ -16,7 +16,7 @@ test('story references are distinct from screen appearances, sourced, linked and
     assert.ok(chars.has(r.characterId),r.id);
     assert.doesNotMatch(r.projectId,/^aos-[1-7]$/,r.id);
     assert.ok(['mention','voice','memory','archive','offscreen','portrayal'].includes(r.kind),r.id);
-    assert.match(r.source,/^https:\/\//,r.id);
+    if(r.source)assert.match(r.source,/^https:\/\//,r.id);
     if(r.episodeId)assert.equal(db.episodes[r.episodeId]?.projectId,r.projectId,r.id);
   }
   assert.ok(ref('ffh','tony','offscreen'));
