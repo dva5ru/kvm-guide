@@ -1,5 +1,9 @@
 {
 "alias":[
+["Уильям(?:а|у|ом|е)?\\s+Каплан(?:а|у|ом|е)?",[["c","william-kaplan"]]],
+["Уильям(?:а|у|ом|е)?",[["c","william-kaplan",1]]],
+["Ребекк(?:а|и|е|у|ой)\\s+Каплан",[["c","rebecca-kaplan"]]],
+["Джефф(?:а|у|ом|е)?\\s+Каплан(?:а|у|ом|е)?",[["c","jeff-kaplan"]]],
 ["Маркридж(?: Байотек)?|Markridge(?: Biotech)?",[["o","markridge-biotech"]]],
 ["(?:Эллисон|Аллисон) Хоган|Allison Hogan",[["c","allison-hogan"]]],
 ["Эдит Маркс|Edith Marks",[["c","edith-marks"]]],

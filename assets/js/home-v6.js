@@ -238,8 +238,8 @@
   function render(ctx){
     var blocks={hero:hero,ways:watchWays,focus:focus,analysis:analysis,picks:picks,recent:recentBlock,soon:upcoming,history:history,random:random};
     var order=cfg(ctx,'order',KEYS).filter(function(k,i,a){return KEYS.indexOf(k)>=0&&a.indexOf(k)===i});
-    if(order.indexOf('analysis')<0){var focusPos=order.indexOf('focus');order.splice(focusPos<0?order.length:focusPos+1,0,'analysis')}
-    KEYS.forEach(function(k){if(order.indexOf(k)<0)order.push(k)});
+
+    KEYS.forEach(function(k){if(order.indexOf(k)<0)order.push(k)});order=order.filter(function(k){return k!=='analysis'});
     return '<div class="h6-page">'+tools(ctx)+order.map(function(k){
       return ctx.B('h.'+k,'home',LABELS[k],blocks[k](ctx));
     }).join('')+footer()+'</div>';

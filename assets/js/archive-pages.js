@@ -14,7 +14,7 @@
   }
 
   function label(route) {
-    return route === 'articles' ? 'Разборы' : route === 'legal' ? 'Источники и права' : 'Статья';
+    return route === 'articles' ? 'Разборы' : route === 'legal' ? 'Правовая информация' : 'Статья';
   }
 
   function placeholder(route) {
@@ -52,7 +52,7 @@
     crumbs.className = 'archive-reader__crumbs';
     crumbs.setAttribute('aria-label', 'Путь по сайту');
     const steps = route === 'articles' ? [['Главная', '#home'], ['Разборы', '']] :
-      route === 'legal' ? [['Главная', '#home'], ['Источники и права', '']] :
+      route === 'legal' ? [['Главная', '#home'], ['Правовая информация', '']] :
         [['Главная', '#home'], ['Разборы', '#articles'], ['Статья', '']];
     for (let i = 0; i < steps.length; i++) {
       if (i) {
