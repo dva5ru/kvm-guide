@@ -8,7 +8,7 @@ const ids=id=>routes.get(id)[3].map(x=>x[0]);
 test('thematic routes contain unique existing released projects and substantial editorial text',()=>{
   assert.equal(routes.size,catalog.routes.length);
   for(const [id,title,desc,steps] of routes.values()){
-    assert.ok(title.length>5&&desc.length>100,id);
+    assert.ok(title.length>5&&desc.length>40&&desc.length<=170,id);
     assert.equal(new Set(steps.map(x=>x[0])).size,steps.length,id);
     for(const [key,reason] of steps){
       assert.ok(projects.has(key),id+': '+key);
@@ -32,7 +32,27 @@ test('Infinity Saga complete route has all 23 theatrical films in release order'
   assert.deepEqual(complete.filter(x=>short.includes(x)),short);
   assert.ok(complete.every(x=>projects.get(x).k==='film'));
 });
-test('magic and family have separate coherent routes',()=>{
-  assert.deepEqual(ids('magic'),['doctor-strange','wandavision','dsmom','agatha']);
+test('removed routes stay absent and family route is retained',()=>{
+  for(const id of ['magic','cosmic','fantastic-four'])assert.ok(!routes.has(id));
+  assert.equal(routes.size,18);
   assert.equal(ids('wanda-family').at(-1),'visionquest');
+});
+
+test('watch route cards are grouped, illustrated and link to all active routes',async t=>{
+  const {loadGuide}=await import('./guide-dom.mjs');
+  const s=loadGuide();t.after(s.close);s.g.go('watch');
+  const groups=[...s.doc.querySelectorAll('.route-section')];
+  assert.equal(groups.length,3);
+  assert.equal(groups[0].querySelectorAll('.route-tile').length,2);
+  const cards=[...s.doc.querySelectorAll('.route-tile')];
+  assert.equal(cards.length,18);
+  assert.deepEqual(new Set(cards.map(a=>a.getAttribute('href').slice(3))),new Set(routes.keys()));
+  for(const a of cards){
+    assert.ok(a.querySelector('.route-art .cover'));
+    assert.ok(a.querySelector('.route-copy h3'));
+    assert.ok(a.querySelector('.route-count'));
+    assert.ok(a.querySelector('.route-copy p').textContent.length<=170);
+  }
+  s.g.go('w-doomsday-min');
+  assert.equal(s.doc.querySelectorAll('.route-list li').length,17);
 });
