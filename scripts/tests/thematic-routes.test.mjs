@@ -37,3 +37,22 @@ test('removed routes stay absent and family route is retained',()=>{
   assert.equal(routes.size,18);
   assert.equal(ids('wanda-family').at(-1),'visionquest');
 });
+
+test('watch route cards are grouped, illustrated and link to all active routes',async t=>{
+  const {loadGuide}=await import('./guide-dom.mjs');
+  const s=loadGuide();t.after(s.close);s.g.go('watch');
+  const groups=[...s.doc.querySelectorAll('.route-section')];
+  assert.equal(groups.length,3);
+  assert.equal(groups[0].querySelectorAll('.route-tile').length,2);
+  const cards=[...s.doc.querySelectorAll('.route-tile')];
+  assert.equal(cards.length,18);
+  assert.deepEqual(new Set(cards.map(a=>a.getAttribute('href').slice(3))),new Set(routes.keys()));
+  for(const a of cards){
+    assert.ok(a.querySelector('.route-art .cover'));
+    assert.ok(a.querySelector('.route-copy h3'));
+    assert.ok(a.querySelector('.route-count'));
+    assert.ok(a.querySelector('.route-copy p').textContent.length<=170);
+  }
+  s.g.go('w-doomsday-min');
+  assert.equal(s.doc.querySelectorAll('.route-list li').length,17);
+});
