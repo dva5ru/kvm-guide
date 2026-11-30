@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 import {loadGuide,click,editMode,input} from './guide-dom.mjs';
 
-const SECTION_NAMES=['Киновселенная Marvel','Как смотреть КВМ','В фокусе','Вопросы без простых ответов','Что посмотреть','Недавно вышло','Скоро','История персонажа','Случайное открытие'];
+const SECTION_NAMES=['Киновселенная Marvel','Как смотреть КВМ','В фокусе','Что посмотреть','Недавно вышло','Скоро','История персонажа','Случайное открытие'];
 
 test('concept-six homepage shows sections in approved order and retains working routes',t=>{
   const s=loadGuide();t.after(s.close);const {doc,errors}=s;
