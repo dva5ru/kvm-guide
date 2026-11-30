@@ -13,6 +13,19 @@ function add(c,name){
   runInContext(end<0?tail:tail.slice(0,end+1),c);
 }
 const OVERRIDE_FIELDS=['text','img','hide','nav','copy','spoilers','pos'];
+test('editor finds its repository on the archive domain and GitHub Pages',()=>{
+  for(const [url,expected] of [
+    ['https://kvmarchive.ru/#admin','dva5ru/kvm-guide'],
+    ['https://www.kvmarchive.ru/#admin','dva5ru/kvm-guide'],
+    ['https://owner.github.io/project/#admin','owner/project'],
+    ['https://owner.github.io/#admin','owner/owner.github.io'],
+    ['https://other.example/#admin',''],
+  ]){
+    const c=createContext({location:new URL(url)});
+    add(c,'guessRepo');
+    assert.equal(c.guessRepo(),expected,url);
+  }
+});
 const empty=()=>({ts:1,text:{},img:{},hide:{},nav:{},copy:{},spoilers:{},pos:{}});
 
 test('published data updates untouched fields while preserving unsaved local text and image edits',()=>{
