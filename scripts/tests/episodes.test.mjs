@@ -142,5 +142,59 @@ test('characters follow the story and contain first appearances on project and e
   assert.ok(ep);
   check('ep-'+ep.id,'ep.plot','ep.cast','ep.firsts');
   g.ADM.edit=false;g.go('f-iron-man');
-  assert.match(doc.querySelector('.who').textContent,/Впервые появляются в КВМ/);
+  assert.match(doc.querySelector('.who').textContent,/Впервые в КВМ/);
+});
+
+test('debuting characters render exactly once without losing cast members or episode notes',t=>{
+  const s=loadGuide();t.after(s.close);const {g,doc}=s;
+  g.SPO.mode='off';
+  function uniqueCast(links,expected){
+    const ids=[...links].map(a=>a.getAttribute('href').slice(3));
+    assert.equal(new Set(ids).size,ids.length,'no repeated cards');
+    assert.deepEqual(ids.sort(),[...expected].sort(),'complete cast');
+  }
+  for(const pid of ['iron-man','homecoming','wandavision']){
+    const p=g.P[pid];g.go('f-'+pid);
+    uniqueCast(doc.querySelectorAll('.who a.cast-chip'),p.cs.map(a=>a[0]));
+    assert.ok(doc.querySelector('.who').textContent.includes('Впервые в КВМ'));
+    assert.ok(doc.querySelector('.who h2').textContent.includes('('+p.cs.length+')'));
+    g.getOvr().hide['p.firsts@'+pid]=1;g.go('f-'+pid);
+    uniqueCast(doc.querySelectorAll('.who a.cast-chip'),p.cs.map(a=>a[0]));
+    assert.ok(!doc.querySelector('.who').textContent.includes('Впервые в КВМ'));
+    delete g.getOvr().hide['p.firsts@'+pid];
+  }
+  const p=g.P.wandavision,e=p.eps.find(e=>e.meta.firsts.length&&e[3].length>e.meta.firsts.length);
+  assert.ok(e);g.go('ep-'+e.id);
+  uniqueCast(doc.querySelectorAll('.episode-person > a'),e[3]);
+  const first=e.meta.firsts[0],card=doc.querySelector('.episode-person > a[href="#c-'+first+'"]').parentElement;
+  assert.ok(card.querySelector('p'),'debut retains individual episode description');
+  g.getOvr().hide['ep.firsts@'+e.id]=1;g.go('ep-'+e.id);
+  uniqueCast(doc.querySelectorAll('.episode-person > a'),e[3]);
+});
+
+test('Winter Soldier keeps debuts in role order and explains the credits scene',t=>{
+  const s=loadGuide();t.after(s.close);const {g,doc,w}=s;
+  g.SPO.mode='off';g.go('f-cap2');
+  const cast=doc.querySelector('.who'),more=cast.querySelector('.cast-more');
+  const sam=cast.querySelector('[href="#c-sam"]'),wanda=more.querySelector('[href="#c-wanda"]');
+  assert.ok(!more.contains(sam));
+  assert.equal(sam.querySelector('small').textContent,'Впервые в КВМ');
+  assert.match(wanda.querySelector('small').textContent,/В титрах/);
+  assert.equal(more.querySelectorAll('h3').length,0);
+  more.open=true;
+  const row=wanda.closest('li'),button=row.querySelector('button'),note=row.querySelector('[role="tooltip"]');
+  assert.match(note.textContent,/В середине титров.*Ванда силой мысли/);
+  assert.equal(wanda.getAttribute('aria-describedby'),note.id);
+  assert.equal(note.hidden,true);
+  row.dispatchEvent(new w.PointerEvent('pointerover',{pointerType:'mouse',bubbles:true}));
+  assert.equal(note.hidden,false);
+  row.dispatchEvent(new w.PointerEvent('pointerout',{pointerType:'mouse',bubbles:true}));
+  assert.equal(note.hidden,true);
+  button.click();assert.equal(note.hidden,false);
+  doc.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.equal(note.hidden,true);
+  wanda.focus();assert.equal(note.hidden,false);
+  sam.focus();assert.equal(note.hidden,true);
+  button.click();doc.body.click();assert.equal(note.hidden,true);
+  g.SPO.mode='all';g.go('f-cap2');
+  assert.ok(!doc.querySelector('.who').textContent.includes('Штрукер'));
 });

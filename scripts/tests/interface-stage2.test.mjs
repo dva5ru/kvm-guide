@@ -264,7 +264,7 @@ test('film parts are real sequels rather than synthesized chapters',t=>{
 test('real franchise blocks respect local hiding and first appearances show character portraits',t=>{
   const s=loadGuide();t.after(s.close);const {g,doc}=s;
   g.SPO.mode='off';g.go('f-homecoming');
-  assert.ok(doc.querySelector('main').textContent.includes('Впервые появляются в КВМ'));
+  assert.ok(doc.querySelector('main').textContent.includes('Впервые в КВМ'));
   const firstNed=doc.querySelector('.cast-chip[href="#c-ned"]');
   assert.ok(firstNed,'first appearance is linked');
   assert.ok(firstNed.querySelector('.mono'),'first appearance links reuse character portrait component');

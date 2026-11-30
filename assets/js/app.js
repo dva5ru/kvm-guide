@@ -70,7 +70,6 @@ var PERIOD_LABELS={main:'Основное действие',flashback:'Флеш�
 function isFutureFilm(p){if(!filmKind(p))return false;var r=String(p.r||''),d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return p.s==='soon'||!!r&&r>today.slice(0,r.length)}
 function projectTimeFacts(p){var rows=[[isFutureFilm(p)&&!p.announcement?'Планируемая премьера':'Дата премьеры',fdate(p.r)+(p.re?' — '+p.re:'')]];var spans=Array.isArray(p.periods)?p.periods:[];if(!spans.length)rows.push(['Время действия','Не раскрыто']);else spans.forEach(function(t){rows.push([PERIOD_LABELS[t.kind]||'Период действия',t.when])});if(p.universe)rows.push(['Вселенная',p.universe]);return rows}
 var APPEARANCE_LABELS={main:'Основная роль',episodic:'Эпизодическое участие',cameo:'Камео',voice:'Голос',archival:'Архивные кадры',credits:'Появление в титрах'};
-var APPEARANCE_ORDER=['main','episodic','cameo','voice','archival','credits'];
 function appearanceKind(p,id){var a=AREG[p.id+'::'+id];return a&&APPEARANCE_LABELS[a.appearanceType]?a.appearanceType:'episodic'}
 function appearanceVariant(p,id){return ''}
 function editionOnlyView(p){var original=P[p.editionOf],cx=ctxP([p.id]),K='p.'+p.id+'.',more=(p.cs||[]).filter(function(a){return !original||!original.cs.some(function(b){return b[0]===a[0]})});var facts=projectTimeFacts(p);var scenes=p.post&&p.post.length?'<ul class="keys">'+p.post.map(function(t,i){return '<li><b>'+(p.post.length>1?(i+1)+'-я сцена. ':'')+'</b>'+spField(K+'post.'+i,t,[p.id],cx)+'</li>'}).join('')+'</ul>':'';
@@ -931,7 +930,7 @@ function isHid(id,pg){var l=OVR.hide[id+'@'+pg];if(l===-1)return false;return !!
 function B(id,pg,label,html){if(!html)return '';var hid=isHid(id,pg);
   if(!ADM.edit)return hid?'':html;
   return '<div class="blk'+(hid?' is-hidden':'')+'" data-bk="'+esc(id)+'" data-bp="'+esc(pg)+'"><div class="blk-bar"><span>'+(hid?'Скрыто: ':'')+esc(label)+'</span>'+(hid?(OVR.hide[id]?'<button type="button" data-bshow="page">Показать здесь</button><button type="button" data-bshow="all">Показать везде</button>':'<button type="button" data-bshow="page">Показать</button>'):'<button type="button" data-bhide="page">Скрыть здесь</button>'+(OVR.hide[id+'@'+pg]===-1?'':'<button type="button" data-bhide="all">Скрыть везде</button>'))+'</div>'+html+'</div>'}
-function applyBlocks(){if(!main.querySelectorAll)return;var kind=CUR.replace(/-.*/,''),seen={};
+function applyBlocks(){if(!CUR||!main.querySelectorAll)return;var kind=CUR.replace(/-.*/,''),seen={};
   var groups=main.querySelectorAll('section,.panel.pad,.sdet,.spath,.episode-cast,.eps,.team,.ucard,.about,.lead,.facts,.watch-ways,.ptiles,.enc-grid,.hgrid,.grid,.apps,.route-list,.ctrl,.seasons,.badges,.story');
   Array.prototype.forEach.call(groups,function(el,i){if(el.closest('.blk')||el.closest('.blk-bar')||el.hasAttribute('data-auto-block'))return;
     var heading=el.querySelector('h2,h3'),label=(heading||{}).textContent||el.getAttribute('class')||'Блок';
@@ -976,12 +975,14 @@ function seasonPost(p){
 }
 function episodeView(p,e,i){var meta=e.meta,K='episode.'+e.id+'.',prev=p.eps[i-1],next=p.eps[i+1],cx=ctxP([p.id]),pg=e.id;
   function items(field){return '<ul class="keys">'+meta[field].map(function(t,j){return '<li>'+E(K+field+'.'+j,t,cx)+'</li>'}).join('')+'</ul>'}
-  var cast='<div class="episode-cast">'+e[3].map(function(cid){var c=C[cid],a=episodeAppearance(p,cid,e),kind={voice:'голос',archival:'запись',depiction:'изображение'}[a.kind];return '<div class="panel pad episode-person"><a href="#c-'+cid+'"><b>'+esc(a.label||c.n)+'</b></a>'+(kind?' <span class="muted">('+kind+')</span>':'')+(a.segment==='credits'?' <span class="muted">в титрах</span>':'')+creditTag(p,cid,e)+(a.description||ADM.edit?'<p style="margin-top:8px">'+E('appearance.'+p.id+'.'+cid+'.'+e.id,a.description,cx,cid)+'</p>':'')+'</div>'}).join('')+'</div>';
-  var firstsHTML=B('ep.firsts',pg,'Первые появления',meta.firsts.length?'<h3 class="sub">Первые появления и новые образы</h3>'+SPW([p.id],'<div class="chips">'+meta.firsts.map(cLink).join('')+'</div>'):'');
+  var showFirsts=ADM.edit||!isHid('ep.firsts',pg);
+  var firstsControl=castMarksControl('ep.firsts',pg,meta.firsts.length);
+  function castList(ids){return ids.length?'<div class="episode-cast">'+ids.map(function(cid){var c=C[cid],a=episodeAppearance(p,cid,e),kind={voice:'голос',archival:'запись',depiction:'изображение'}[a.kind];return '<div class="panel pad episode-person"><a href="#c-'+cid+'"><b>'+esc(a.label||c.n)+'</b></a>'+(showFirsts&&meta.firsts.indexOf(cid)>=0?' <small class="cast-debut">Первое появление или новый образ</small>':'')+(kind?' <span class="muted">('+kind+')</span>':'')+(a.segment==='credits'?' <span class="muted">в титрах</span>':'')+creditTag(p,cid,e)+(a.description||ADM.edit?'<p style="margin-top:8px">'+E('appearance.'+p.id+'.'+cid+'.'+e.id,a.description,cx,cid)+'</p>':'')+'</div>'}).join('')+'</div>':''}
+  var cast=castList(e[3]);
   return '<button class="back" type="button" data-back>← Назад</button><p class="muted"><a href="#f-'+p.id+'">'+esc(p.t)+'</a> · Сезон '+meta.season+', серия '+meta.number+'</p><h1>'+EH(K+'title',meta.title)+'</h1>'+(meta.originalTitle?'<p class="en">'+EH(K+'originalTitle',meta.originalTitle)+'</p>':'')+(meta.workingTranslation?'<p class="muted" style="font-size:13px">Русское название — рабочий перевод.</p>':'')+'<p class="muted">'+(meta.status==='released'?'Вышла':'Анонсирована')+(meta.date?' · '+fdate(meta.date):'')+'</p>'+
     B('ep.lead',pg,'Короткая подводка',meta.lead||ADM.edit?'<p class="lead" style="margin-top:16px">'+E(K+'lead',meta.lead,cx)+'</p>':'')+
     B('ep.plot',pg,'Содержание',meta.plot||ADM.edit?'<section class="panel pad" style="margin-top:20px"><h2>Содержание</h2>'+'<p class="story" style="white-space:pre-line">'+(ADM.edit?E(K+'plot',meta.plot,cx):spField('episode.'+meta.id+'.plot',meta.plot,[p.id],cx))+'</p>'+'</section>':'')+
-    B('ep.cast',pg,'Персонажи',e[3].length||firstsHTML?'<section><h2>Персонажи ('+e[3].length+')</h2>'+(e[3].length?SPW([p.id],cast):'')+firstsHTML+'</section>':'')+
+    B('ep.cast',pg,'Персонажи',e[3].length?'<section><h2>Персонажи ('+e[3].length+')</h2>'+firstsControl+SPW([p.id],cast)+'</section>':'')+
     B('ep.events',pg,'Ключевые события',meta.events.length?'<section><h2>Ключевые события</h2>'+SPW([p.id],items('events'))+'</section>':'')+
     B('ep.chronology',pg,'Место в хронологии',meta.chronology?'<section><h2>Место в хронологии</h2>'+SPW([p.id],'<p>'+E(K+'chronology',meta.chronology,cx)+'</p>')+'</section>':'')+
     B('ep.changes',pg,'Что меняется',meta.changes.length?'<section><h2>Что меняется</h2>'+SPW([p.id],items('changes'))+'</section>':'')+
@@ -1023,18 +1024,87 @@ function doomsdayPostCreditsView(){
     '<ol class="postcredit-ref-list">'+DOOMSDAY_POST_LINKS.filter(function(x){return x.tier==='possible'}).map(postCreditReference).join('')+'</ol>'+
     '<p><a class="chip" href="#post-credits">Все сцены после титров КВМ</a></p></section>';
 }
+function castMarksControl(key,page,count){
+  return ADM.edit&&count?B(key,page,'Отметки первых появлений','<small class="muted">Отметки первых появлений рядом с именами</small>'):'';
+}
+function castScene(p,id){
+  var record=AREG[p.id+'::'+id],person=C[id];
+  var note=(record.description||'').trim();
+  if(note&&note!==(person.ab||'').trim())return note;
+  var episode=record.episodes.find(function(entry){return entry.description&&entry.description!==person.ab})||record.episodes[0];
+  if(episode){
+    var meta=D.episodes[episode.episodeId];
+    return 'Сезон '+meta.season+', серия '+meta.number+' «'+meta.title+'».'+(episode.description&&episode.description!==person.ab?' '+episode.description:'');
+  }
+  if(record.descriptionFrom)return appearanceDescription(record)||'';
+  return '';
+}
+function projectCast(p){
+  if(!p.cs.length)return '';
+  var debutIds=new Set((p.firsts||[]).map(function(x){return x[0]}));
+  var showDebuts=ADM.edit||!isHid('p.firsts',p.id);
+  var leads=[],others=[];
+  p.cs.forEach(function(row){(row[1]==='L'||row[1]==='M'?leads:others).push(row[0])});
+  function list(ids){
+    return '<ul class="cast-list">'+ids.map(function(id){
+      var name=short(id),record=AREG[p.id+'::'+id],note=castScene(p,id),tip='cast-note-'+id;
+      var debut=showDebuts&&debutIds.has(id),credits=record.placement==='credits';
+      var medium={voice:'Голос',archival:'Архивные кадры'}[record.delivery]||'';
+      var labels=[debut?(MCU[p.s]?'Впервые в КВМ':'Первое появление'):'',medium,credits?'В титрах':''].filter(Boolean);
+      return '<li class="cast-person"><a class="cast-chip" href="#c-'+esc(id)+'"'+(note?' aria-describedby="'+esc(tip)+'"':'')+'>'+mono(C[id])+
+        '<span class="cast-caption"><b>'+esc(name)+'</b>'+(labels.length?'<small class="'+(debut?'cast-debut':'')+'">'+labels.join(' · ')+'</small>':'')+'</span></a>'+
+        (note?'<button class="cast-info" type="button" aria-label="О появлении — '+esc(name)+'" aria-expanded="false" aria-controls="'+esc(tip)+'"><span aria-hidden="true">i</span></button>'+
+        '<div class="cast-note" role="tooltip" id="'+esc(tip)+'" hidden>'+esc(note)+'</div>':'')+'</li>';
+    }).join('')+'</ul>';
+  }
+  var body=leads.length&&others.length?'<h3>Основные персонажи</h3>'+list(leads)+
+    '<details class="cast-more"><summary><span class="cast-expand">Показать остальных ('+others.length+')</span><span class="cast-collapse">Свернуть список</span></summary>'+list(others)+'</details>':list(leads.concat(others));
+  return '<div class="who"><h2>Персонажи <span class="cast-count">('+p.cs.length+')</span></h2>'+
+    castMarksControl('p.firsts',p.id,debutIds.size)+SPW([p.id],body)+'</div>';
+}
+
+// Links keep their normal navigation. The adjacent control also works by touch.
+var activeCastPerson=null,castNotePinned=false;
+function closeCastNote(){
+  if(!activeCastPerson)return;
+  activeCastPerson.querySelector('.cast-note').hidden=true;
+  activeCastPerson.querySelector('.cast-info').setAttribute('aria-expanded','false');
+  activeCastPerson=null;castNotePinned=false;
+}
+function openCastNote(person,pin){
+  if(!person||!person.querySelector('.cast-note'))return;
+  if(person!==activeCastPerson)closeCastNote();
+  activeCastPerson=person;castNotePinned=castNotePinned||pin;
+  person.querySelector('.cast-note').hidden=false;
+  person.querySelector('.cast-info').setAttribute('aria-expanded','true');
+}
+main.addEventListener('pointerover',function(e){
+  if(e.pointerType==='mouse'&&!castNotePinned)openCastNote(e.target.closest('.cast-person'),false);
+});
+main.addEventListener('pointerout',function(e){
+  if(activeCastPerson&&!castNotePinned&&activeCastPerson.contains(e.target)&&!activeCastPerson.contains(e.relatedTarget))closeCastNote();
+});
+main.addEventListener('focusin',function(e){
+  if(e.target.matches('.cast-person .cast-chip'))openCastNote(e.target.closest('.cast-person'),false);
+});
+main.addEventListener('focusout',function(e){
+  if(activeCastPerson&&activeCastPerson.contains(e.target)&&!activeCastPerson.contains(e.relatedTarget))closeCastNote();
+});
+document.addEventListener('click',function(e){
+  var button=e.target.closest('.cast-info');
+  if(button){
+    var person=button.closest('.cast-person');
+    if(person===activeCastPerson&&castNotePinned)closeCastNote();
+    else openCastNote(person,true);
+  }else if(activeCastPerson&&!activeCastPerson.contains(e.target))closeCastNote();
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeCastNote()});
 // ---------- страница проекта ----------
 function projectView(p){if(p.editionOf)return editionOnlyView(p);if(isFutureFilm(p))return announcedFilmView(p);var pg=p.id,cx=ctxP([p.id]),nb=chronoNeighbors(p),K='p.'+p.id+'.';
   var facts=projectTimeFacts(p).concat([['Студия',D.studios[p.st]],['Тип',D.k[p.k]+(p.sg?', сезон '+p.sn+' из '+D.sg[p.sg].length:'')]]);
   if(p.ord)facts.push(['Место в хронологии','№ '+p.ord+' из '+CANON.length+', эпоха «'+ERA[p.era].n+'»']);
-  var mainCast=p.cs.filter(function(a){return a[1]==='L'||a[1]==='M'}),otherCast=p.cs.filter(function(a){return a[1]!=='L'&&a[1]!=='M'});
-  function castGroups(rows){var groups={};rows.forEach(function(a){var type=appearanceKind(p,a[0]);(groups[type]=groups[type]||[]).push(a[0])});return APPEARANCE_ORDER.filter(function(type){return groups[type]}).map(function(type){return '<h3>'+APPEARANCE_LABELS[type]+' <span class="muted">('+groups[type].length+')</span></h3><div class="chips">'+groups[type].map(cPhotoLink).join('')+'</div>'}).join('')}
-  var who=(mainCast.length?'<h3>Основные персонажи <span class="muted">('+mainCast.length+')</span></h3><div class="chips">'+mainCast.map(function(a){return cPhotoLink(a[0])}).join('')+'</div>':'')+
-    (otherCast.length?'<details class="cast-more"><summary>Показать всех персонажей <span class="muted">('+p.cs.length+')</span></summary><div class="cast-more-content"><p class="muted">Второстепенные роли, эпизодические появления, камео и голоса.</p>'+castGroups(otherCast)+'</div></details>':'');
   var lines=p.ln.map(function(lid){var o=lineNeighbors(p,lid);if(!o)return '';return '<div class="lnrow"><a class="lname" href="#l-'+lid+'">'+esc(lnName(lid))+' <span class="muted">('+(o.i+1)+' из '+o.n+')</span></a><span>'+(o.prev?'<a href="#f-'+o.prev.id+'">← '+esc(o.prev.t)+'</a>':'<span class="muted">это начало</span>')+'</span><span class="nx">'+(o.next?'<a href="#f-'+o.next.id+'">'+esc(o.next.t)+' →</a>':'<span class="muted">пока последнее</span>')+'</span></div>'}).join('');
   var pre=(p.refs||[]).slice();if(!pre.length)p.ln.forEach(function(lid){var o=lineNeighbors(p,lid);if(o&&o.prev&&pre.indexOf(o.prev.id)<0)pre.push(o.prev.id)});
-  var firsts=(p.firsts||[]).filter(function(f){return C[f[0]]}),eggs=D.enc.eggs[p.id]||[];
-  var firstsHTML=B('p.firsts',pg,'Впервые появляются',firsts.length?'<h3 class="sub">Впервые появляются в КВМ ('+firsts.length+')</h3>'+SPW([p.id],'<div class="chips">'+firsts.map(function(f){return cPhotoLink(f[0])}).join('')+'</div>'):'');
   var seriesPost=seasonPost(p),unknownSeriesPost=p.eps&&p.eps.some(function(e){return e.meta.post===null});
   var post=seriesPost;if(post===null)post=p.post==null||unknownSeriesPost&&!p.post.length?'':(p.post.length?'<ul class="keys">'+p.post.map(function(x,i){return '<li><b>'+(p.post.length>1?(i+1)+'-я сцена. ':'')+'</b>'+E(K+'post.'+i,x,cx)+'</li>'}).join('')+'</ul>':'<p class="muted" style="margin-top:8px">Сцен после титров нет.</p>');
   var tlh=(p.tl||[]).map(function(t){var txt=t[3]!=null&&t[3]!==''&&!t[2]?D.tl[t[3]][2]:t[1];return '<li'+(t[2]?' class="k"':'')+'><b>'+esc(t[0])+'</b><span>'+(t[2]?'<a href="#e-'+t[2]+'">'+esc(EV[t[2]]?evName(EV[t[2]]):t[1])+'</a> <span class="kev-tag">ключевое событие</span>':(t[3]!=null&&t[3]!==''?(ADM.edit?E('tl.'+t[3],txt,cx):spField('tl.'+t[3],txt,[p.id],cx)):SPW([p.id],lk(txt,cx),true)))+'</span></li>'}).join('');
@@ -1043,7 +1113,7 @@ function projectView(p){if(p.editionOf)return editionOnlyView(p);if(isFutureFilm
   B('p.facts',pg,'Факты','<dl class="facts">'+facts.map(function(f){return '<div><dt>'+f[0]+'</dt><dd>'+esc(f[1])+'</dd></div>'}).join('')+'</dl>')+'</div></div>'+
   '<div class="cols"><div>'+B('p.about',pg,'Короткое описание',p.ab||ADM.edit?'<p class="about">'+(ADM.edit?E(K+'ab',p.ab,cx):spField('p.'+p.id+'.ab',p.ab,[p.id],cx))+'</p>':'')+
   B('p.diff',pg,'Отличия редакции',p.editionDifferences?'<div class="panel pad" style="margin-top:24px"><h2>Чем отличается эта версия</h2><p>'+esc(p.editionDifferences)+'</p>'+''+'</div>':'')+B('p.story',pg,'Сюжет',p.sto||ADM.edit?'<h2 style="margin-top:28px">Сюжет</h2>'+storyHTML(p,K,cx):'')+
-  B('p.who',pg,'Персонажи',who||firstsHTML?'<div class="who" style="margin-top:28px"><h2>Персонажи</h2>'+(who?(p.eps?SPW([p.id],who):who):'')+firstsHTML+'</div>':'')+
+  B('p.who',pg,'Персонажи',projectCast(p))+
   B('p.key',pg,'Что важно для КВМ',p.imp||(p.key&&p.key.filter(Boolean).length)||ADM.edit?'<h2 style="margin-top:28px">Что важно для КВМ</h2>'+spProjectKeyHTML(p,K,cx):'')+
   B('p.post',pg,'Сцены после титров',post?'<h2 style="margin-top:28px">Сцены после титров</h2>'+spProjectPosts(p,K,cx,post,seriesPost!==null):'')+
   B('p.note',pg,'Примечание',p.note||ADM.edit?'<p class="note" style="margin-top:20px">'+(ADM.edit?E(K+'note',p.note||'',cx):SPW([p.id],lk(p.note,cx),true))+'</p>':'')+
@@ -1625,7 +1695,7 @@ var ENC_KEYS={'sacred-timeline':1,map:1,lines:1,stones:1,'infinity-stones':1,art
 function navFor(h){if(h==='articles'||/^article-(army|vision|visionquest|armor|civil-war|thanos|snap)$/.test(h))return 'articles';if(h==='home')return 'home';if(h==='timeline'||h==='events'||/^e-/.test(h))return 'timeline';if(h==='catalog'||/^f-/.test(h)||/^ep-/.test(h)||/^fp-/.test(h))return 'catalog';
   if(h==='heroes'||h==='links'||/^c-/.test(h))return 'heroes';if(h==='watch'||/^w-/.test(h))return 'watch';if(h==='encyclopedia'||ENC_KEYS[h]||/^[plaro]-/.test(h))return 'encyclopedia';return ''}
 function crumbEnc(){return '<a class="crumb" href="#encyclopedia">← Энциклопедия</a>'}
-function route(){
+function route(){closeCastNote();
   SPK={};SPN=0;
   var h=location.hash.replace(/^#/,''),qi=h.indexOf('?'),QP={};if(qi>=0){QP=qsParse(h.slice(qi+1));h=h.slice(0,qi)}
   try{h=decodeURIComponent(h)}catch(e){}
