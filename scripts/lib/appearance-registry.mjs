@@ -35,7 +35,7 @@ export function hydrateAppearances(db) {
     const ids=new Set();
     for(const er of a.episodes){
       const e=episodes.get(er.episodeId);
-      if(!e||e.meta.projectId!==a.projectId||e.meta.status!=='released'||ids.has(er.episodeId)||!Number.isInteger(er.order)||er.order<0||typeof er.description!=='string'||!er.description.trim()||!['on-screen','voice','archival','depiction'].includes(er.kind))throw Error('Invalid episode appearance: '+a.id+'/'+er.episodeId);
+      if(!e||e.meta.projectId!==a.projectId||e.meta.status!=='released'||ids.has(er.episodeId)||!Number.isInteger(er.order)||er.order<0||typeof er.description!=='string'||(!er.description.trim()&&!(a.pendingEpisodeDescriptions||[]).includes(er.episodeId))||!['on-screen','voice','archival','depiction'].includes(er.kind))throw Error('Invalid episode appearance: '+a.id+'/'+er.episodeId);
       if(/индивидуальное описание.*проверяется|Появляется в предпоследней серии/.test(er.description))throw Error('Placeholder episode appearance: '+a.id);
       if(er.segment&&!['main','credits','main-and-credits'].includes(er.segment))throw Error('Invalid episode segment: '+a.id);
       ids.add(er.episodeId);e[3].push([a.characterId,er.order]);Object.defineProperty(er,'number',{get:()=>e[0]});
@@ -46,9 +46,10 @@ export function hydrateAppearances(db) {
   function description(a,seen=new Set()){
     if(seen.has(a.id))throw Error('Cyclic appearance description: '+a.id);seen.add(a.id);
     if(a.descriptionFrom){const source=records.get(a.descriptionFrom);if(!source||source.characterId!==a.characterId||projects.get(a.projectId).editionGroup!==source.projectId)throw Error('Invalid edition description: '+a.id);return a.description||description(source,seen);}
-    return a.description||a.episodes.map(e=>{const m=episodes.get(e.episodeId).meta;return 'Сезон '+m.season+', серия '+m.number+': '+e.description}).join(' ');
+    return a.description||a.episodes.filter(e=>e.description.trim()).map(e=>{const m=episodes.get(e.episodeId).meta;return 'Сезон '+m.season+', серия '+m.number+': '+e.description}).join(' ');
   }
-  for(const a of records.values()){const note=description(a);if(!note.trim())throw Error('Missing appearance description: '+a.id);characters.get(a.characterId).notes[a.projectId]=note;}
+  function hasPendingDescription(a,seen=new Set()){if(!a||seen.has(a.id))return false;seen.add(a.id);return a.pendingProjectDescription===true||!!a.pendingEpisodeDescriptions?.length||hasPendingDescription(records.get(a.descriptionFrom),seen);}
+  for(const a of records.values()){if(a.pendingEpisodeDescriptions!==undefined&&(!Array.isArray(a.pendingEpisodeDescriptions)||new Set(a.pendingEpisodeDescriptions).size!==a.pendingEpisodeDescriptions.length||a.pendingEpisodeDescriptions.some(id=>!a.episodes.some(e=>e.episodeId===id))))throw Error('Invalid pending episode descriptions: '+a.id);if(a.pendingProjectDescription!==undefined&&a.pendingProjectDescription!==true)throw Error('Invalid pending project description: '+a.id);const note=description(a);if(!note.trim()&&!hasPendingDescription(a))throw Error('Missing appearance description: '+a.id);characters.get(a.characterId).notes[a.projectId]=note;}
   for(const c of characters.values()){c.app.sort((a,b)=>a[2]-b[2]);if(c.app.some((a,i)=>a[2]!==i))throw Error('Character appearance order gap: '+c.id);c.app.forEach(a=>a.pop());}
   for(const [id,e]of episodes){e[3].sort((a,b)=>a[1]-b[1]);if(e[3].some((a,i)=>a[1]!==i))throw Error('Episode cast order gap: '+id);e[3]=e[3].map(a=>a[0]);for(const cid of e.meta.firsts)if(!e[3].includes(cid))throw Error('Unlinked first appearance: '+id+'/'+cid);}
   return {projects,characters,records,episodes};

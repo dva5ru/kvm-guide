@@ -1,0 +1,221 @@
+{
+  "date": "2026-11-30",
+  "checkedAppearances": 2055,
+  "checkedEpisodes": 5162,
+  "removedDuplicateEpisodeDescriptions": 2765,
+  "removedDuplicateProjectDescriptions": 63,
+  "charactersWithPendingNotes": 270,
+  "retainedSingleProjectRoleDescriptions": 79,
+  "verifiedFuryDescriptions": 3,
+  "byProject": {
+    "cap1": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "captain-marvel": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "thor": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "avengers": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "gotg2": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "jj-1": {
+      "projects": 0,
+      "episodes": 80
+    },
+    "lc-1": {
+      "projects": 0,
+      "episodes": 70
+    },
+    "if-1": {
+      "projects": 0,
+      "episodes": 56
+    },
+    "defenders": {
+      "projects": 0,
+      "episodes": 73
+    },
+    "black-widow": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "punisher-1": {
+      "projects": 0,
+      "episodes": 102
+    },
+    "jj-2": {
+      "projects": 0,
+      "episodes": 83
+    },
+    "lc-2": {
+      "projects": 0,
+      "episodes": 88
+    },
+    "if-2": {
+      "projects": 0,
+      "episodes": 35
+    },
+    "ragnarok": {
+      "projects": 2,
+      "episodes": 0
+    },
+    "punisher-2": {
+      "projects": 0,
+      "episodes": 88
+    },
+    "jj-3": {
+      "projects": 0,
+      "episodes": 85
+    },
+    "amw": {
+      "projects": 5,
+      "episodes": 0
+    },
+    "endgame": {
+      "projects": 7,
+      "episodes": 0
+    },
+    "agent-carter-series": {
+      "projects": 0,
+      "episodes": 140
+    },
+    "inhumans": {
+      "projects": 0,
+      "episodes": 35
+    },
+    "runaways": {
+      "projects": 0,
+      "episodes": 455
+    },
+    "helstrom": {
+      "projects": 0,
+      "episodes": 49
+    },
+    "yfnsm": {
+      "projects": 0,
+      "episodes": 98
+    },
+    "iron-man": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "iron-man-2": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "thor2": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "cap2": {
+      "projects": 4,
+      "episodes": 0
+    },
+    "gotg": {
+      "projects": 2,
+      "episodes": 0
+    },
+    "aou": {
+      "projects": 3,
+      "episodes": 0
+    },
+    "ant-man": {
+      "projects": 4,
+      "episodes": 0
+    },
+    "civil-war": {
+      "projects": 3,
+      "episodes": 0
+    },
+    "doctor-strange": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "homecoming": {
+      "projects": 2,
+      "episodes": 0
+    },
+    "black-panther": {
+      "projects": 3,
+      "episodes": 0
+    },
+    "infinity-war": {
+      "projects": 3,
+      "episodes": 0
+    },
+    "ffh": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "dsmom": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "thor-lt": {
+      "projects": 3,
+      "episodes": 0
+    },
+    "wakanda-forever": {
+      "projects": 2,
+      "episodes": 0
+    },
+    "quantumania": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "gotg3": {
+      "projects": 3,
+      "episodes": 0
+    },
+    "the-marvels": {
+      "projects": 3,
+      "episodes": 0
+    },
+    "os-item-47": {
+      "projects": 1,
+      "episodes": 0
+    },
+    "aos-1": {
+      "projects": 0,
+      "episodes": 122
+    },
+    "aos-2": {
+      "projects": 0,
+      "episodes": 243
+    },
+    "aos-3": {
+      "projects": 0,
+      "episodes": 164
+    },
+    "aos-4": {
+      "projects": 0,
+      "episodes": 173
+    },
+    "aos-5": {
+      "projects": 0,
+      "episodes": 189
+    },
+    "aos-6": {
+      "projects": 0,
+      "episodes": 69
+    },
+    "aos-7": {
+      "projects": 0,
+      "episodes": 110
+    },
+    "cloak-dagger": {
+      "projects": 0,
+      "episodes": 158
+    }
+  },
+  "method": "Exact normalized matches to original or editor biography; cast, links, episode IDs and credits retained. Empty notes flagged for further episode-specific factual research, not replaced with invented plot details."
+}
