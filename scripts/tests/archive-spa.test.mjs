@@ -23,9 +23,10 @@ async function flush() {
   await new Promise(resolve => setTimeout(resolve, 0));
   await Promise.resolve();
 }
-test('all seven essays open inside the main shell instead of a separate document',async t => {
+test('all seven essays remain accessible to editors inside the main shell',async t => {
   const s = setup(); t.after(s.close);
   const {g,doc,w} = s;
+  g.ADM.can=g.ADM.on=true;
   g.go('articles');
   await flush();
   assert.equal(doc.querySelectorAll('header.top').length,1);
@@ -33,7 +34,7 @@ test('all seven essays open inside the main shell instead of a separate document
   assert.equal(doc.querySelectorAll('#main .ed-card-live').length,7);
   assert.equal(doc.querySelectorAll('#main article.ed-article').length,0,
     'the index lists articles without embedding the long army essay below');
-  assert.equal(doc.querySelector('#h6-nav [href="#articles"]')?.getAttribute('aria-current'),'page');
+  assert.equal(doc.querySelector('#h6-nav [href="#articles"]'),null);
   for (const id of known) {
     g.go('article-' + id);
     await flush();
@@ -66,6 +67,7 @@ test('article copy, covers, and internal table of contents honor saved editorial
   const s=setup();t.after(s.close);
   const {g,doc,w}=s;
   g.setOvr({text:{'editorial.vision.title':'Новый заголовок редактора'},img:{},hide:{},nav:{},copy:{},spoilers:{},pos:{}});
+  g.ADM.can=g.ADM.on=true;
   g.go('article-vision');
   await flush();
   assert.equal(doc.querySelector('.ed-article-heading h1')?.textContent,'Новый заголовок редактора');
