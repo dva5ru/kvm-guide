@@ -35,7 +35,7 @@ D.p.forEach(function(p){if(!p.eps)return;p.eps.sort(function(a,b){return a.meta.
 Object.keys(D.episodeLegacyKeys||{}).forEach(function(pid){D.episodeLegacyKeys[pid].forEach(function(id){var e=EREG[id];if(e)EP_ALIAS[pid+'-'+e[0]]=id})});
 function appearanceDescription(a,seen){seen=seen||{};if(!a||seen[a.id])return '';seen[a.id]=1;if(a.description)return a.description;return appearanceInheritedDescription(a,seen)}
 function appearanceInheritedDescription(a,seen){if(a.descriptionFrom)return appearanceDescription(AREG[a.descriptionFrom],seen);
-  return a.episodes.map(function(e){var m=D.episodes[e.episodeId];return 'Сезон '+m.season+', серия '+m.number+': '+e.description}).join(' ')
+  return a.episodes.filter(function(e){return e.description&&e.description.trim()}).map(function(e){var m=D.episodes[e.episodeId];return 'Сезон '+m.season+', серия '+m.number+': '+e.description}).join(' ')
 }
 function descriptionBinding(target,key,record,fallback){Object.defineProperty(target,key,{enumerable:true,configurable:true,get:function(){return fallback?appearanceDescription(record):record.description},set:function(value){record.description=fallback&&(record.descriptionFrom||record.episodes.length)&&value===appearanceInheritedDescription(record)?'':value}})}
 D.appearances.forEach(function(a){var p=PREG[a.projectId],c=CREG[a.characterId];if(!p||!c||AREG[a.id])throw new Error('Broken appearance: '+a.id);AREG[a.id]=a;
@@ -236,7 +236,7 @@ function placeMeta(x){var p=placeParent(x),out='';
 }
 function placeSceneRefs(x){if(!x.sceneRefs||!x.sceneRefs.length)return '';
   return '<section class="place-scenes"><h2>Сцены и серии</h2><ul>'+x.sceneRefs.map(function(r){
-    var ids=r.episodeIds||[];return '<li>'+pLink(r.projectId)+'<div class="chips">'+r.episodes.map(function(ep,i){return ids[i]?'<a class="chip" href="#ep-'+ids[i]+'">'+esc(ep)+'</a>':'<span class="chip">'+esc(ep)+'</span>'}).join('')+'</div><p>'+esc(r.scene)+'</p></li>';
+    var ids=r.episodeIds||[];return '<li>'+pLink(r.projectId)+'<div class="chips">'+r.episodes.map(function(ep,i){var m=ids[i]&&D.episodes[ids[i]],parts=String(ep).match(/^S(\d+)E(\d+)$/i),label=m?'Сезон '+m.season+', серия '+m.number:parts?'Сезон '+Number(parts[1])+', серия '+Number(parts[2]):String(ep);return ids[i]&&m?'<a class="chip" href="#ep-'+ids[i]+'">'+esc(label)+'</a>':'<span class="chip">'+esc(label)+'</span>'}).join('')+'</div><p>'+esc(r.scene)+'</p></li>';
   }).join('')+'</ul></section>';
 }
 function sourceLinks(){return '';} // Research source URLs remain in the data, not in public cards.
@@ -275,7 +275,7 @@ function placeLocalMap(x){
   art+='<circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+(r*2.7)+'" fill="#ed3039" opacity=".18"/><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+r+'" fill="#ed3039" stroke="#fff" stroke-width="'+r/4+'"/>';
   return '<section class="place-local-map place-atlas-preview"><h2>На карте Marvel</h2><a class="atlas-preview-link" href="#map" data-show-on-map="'+esc(x.id)+'" aria-label="Показать '+esc(x.n)+' на карте Marvel">'+
   '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Место на карте: '+esc(region)+'">'+art+'</svg><span class="atlas-preview-footer"><strong>'+esc(region)+'</strong><span>Открыть в разделе «Места и миры» →</span></span></a>'+
-  (x.mapApprox?'<p class="atlas-approx-note">Показан приблизительный регион, а не точный адрес.</p>':c.id!==x.id?'<p class="atlas-approx-note">Показана общая область, к которой относится место.</p>':'')+'</section>';
+  (x.mapApprox?'<p class="atlas-approx-note">Показан приблизительный регион, а не точный адрес.</p>':'')+'</section>';
 }
 function placeChildLinks(x){var list=placeChildren(x);return list.length?'<h4>Места внутри ('+list.length+')</h4><div class="chips">'+list.map(function(p){return '<a class="chip" href="#p-'+p.id+'">'+esc(p.n)+'</a>'}).join('')+'</div>':''}
 
@@ -956,10 +956,10 @@ var EP_LOOKUP={};D.p.forEach(function(p){(p.eps||[]).forEach(function(e,i){EP_LO
 function episodeHref(e){return '#ep-'+e.id}
 function episodeAppearance(p,cid,e){var a=AREG[p.id+'::'+cid];return a&&a.episodes.filter(function(x){return x.episodeId===e.id})[0]}
 function appearanceCredit(p,id,e){var info=(D.appearanceCredits||{})[p.id];if(!info)return null;return e?((info.episodes||{})[e.id]||{})[id]||null:(info.cast||{})[id]||null}
-function creditTag(p,id,e){var cr=appearanceCredit(p,id,e);if(!cr)return '';return '<span class="appearance-credit" title="'+esc(cr.status==='announced'?'Актёр объявлен, проект ещё не вышел':'Исполнитель роли')+'"> · '+(cr.status==='announced'?'заявлен исполнитель: ':cr.kind==='voice'?'озвучивает ':cr.kind==='archival'?'в записи: ':'исполняет ')+esc(cr.performer)+'</span>'}
+function creditTag(p,id,e){var cr=appearanceCredit(p,id,e);if(!cr)return '';return '<span class="appearance-credit" title="'+esc(cr.status==='announced'?'Актёр объявлен, проект ещё не вышел':'Исполнитель роли')+'"> · '+(cr.status==='announced'?'заявлен исполнитель: ':cr.kind==='voice'?'озвучивает ':cr.kind==='archival'?'в записи: ':'исполняет ')+esc(cr.performer==='Samuel L. Jackson'?'Сэмюэл Л. Джексон':cr.performer)+'</span>'}
 function episodeNote(c,p,e){return ((((D.epRoles||{})[p.id]||{})[e.id]||{})[c.id])||''}
 function epNotes(c,p){if(!p.eps)return '';var rows=p.eps.filter(function(e){return e[3].indexOf(c.id)>=0});if(!rows.length)return '';
-  return '<details class="character-episodes"><summary>Появления в сериях ('+rows.length+')</summary><ol class="apps">'+rows.map(function(e){return '<li><span class="an">'+e.meta.season+'×'+e[0]+'</span><div><div class="ah"><a href="'+episodeHref(e)+'">Сезон '+e.meta.season+', серия '+e[0]+' — '+esc(e[1])+'</a>'+creditTag(p,c.id,e)+'</div>'+SPW([p.id],'<p>'+E('appearance.'+p.id+'.'+c.id+'.'+e.id,episodeNote(c,p,e),ctxP([p.id]),c.id)+'</p>')+'</div></li>'}).join('')+'</ol></details>'
+  return '<details class="character-episodes"><summary>Появления в сериях ('+rows.length+')</summary><ol class="apps">'+rows.map(function(e){var note=episodeNote(c,p,e);return '<li><span class="an">'+e.meta.season+'×'+e[0]+'</span><div><div class="ah"><a href="'+episodeHref(e)+'">Сезон '+e.meta.season+', серия '+e[0]+' — '+esc(e[1])+'</a>'+creditTag(p,c.id,e)+'</div>'+(note||ADM.edit?SPW([p.id],'<p>'+E('appearance.'+p.id+'.'+c.id+'.'+e.id,note,ctxP([p.id]),c.id)+'</p>'):'')+'</div></li>'}).join('')+'</ol></details>'
 }
 function episodeConnection(link){var target=link.type==='project'?P[link.id]:link.type==='event'?EV[link.id]:link.type==='place'?PL[link.id]:link.type==='character'?C[link.id]:artGet(link.id),prefix={project:'f',event:'e',place:'p',character:'c',item:'a'}[link.type];return target?'<a class="chip" href="#'+prefix+'-'+link.id+'">'+esc(link.type==='place'?target.n:(target.t||target.n))+'</a>':''}
 function episodePost(meta){if(meta.post===null)return '';var K='episode.'+meta.id+'.';return meta.post.length?'<ol class="keys">'+meta.post.map(function(s,i){return '<li><b>'+(s.placement==='mid'?'В середине титров. ':'После титров. ')+'</b>'+E(K+'post.'+i+'.text',s.text)+'</li>'}).join('')+'</ol>':'<p class="muted">Дополнительных сцен в титрах нет.</p>'}
@@ -976,7 +976,7 @@ function seasonPost(p){
 }
 function episodeView(p,e,i){var meta=e.meta,K='episode.'+e.id+'.',prev=p.eps[i-1],next=p.eps[i+1],cx=ctxP([p.id]),pg=e.id;
   function items(field){return '<ul class="keys">'+meta[field].map(function(t,j){return '<li>'+E(K+field+'.'+j,t,cx)+'</li>'}).join('')+'</ul>'}
-  var cast='<div class="episode-cast">'+e[3].map(function(cid){var c=C[cid],a=episodeAppearance(p,cid,e),kind={voice:'голос',archival:'запись',depiction:'изображение'}[a.kind];return '<div class="panel pad episode-person"><a href="#c-'+cid+'"><b>'+esc(a.label||c.n)+'</b></a>'+(kind?' <span class="muted">('+kind+')</span>':'')+(a.segment==='credits'?' <span class="muted">в титрах</span>':'')+creditTag(p,cid,e)+'<p style="margin-top:8px">'+E('appearance.'+p.id+'.'+cid+'.'+e.id,a.description,cx,cid)+'</p></div>'}).join('')+'</div>';
+  var cast='<div class="episode-cast">'+e[3].map(function(cid){var c=C[cid],a=episodeAppearance(p,cid,e),kind={voice:'голос',archival:'запись',depiction:'изображение'}[a.kind];return '<div class="panel pad episode-person"><a href="#c-'+cid+'"><b>'+esc(a.label||c.n)+'</b></a>'+(kind?' <span class="muted">('+kind+')</span>':'')+(a.segment==='credits'?' <span class="muted">в титрах</span>':'')+creditTag(p,cid,e)+(a.description||ADM.edit?'<p style="margin-top:8px">'+E('appearance.'+p.id+'.'+cid+'.'+e.id,a.description,cx,cid)+'</p>':'')+'</div>'}).join('')+'</div>';
   return '<button class="back" type="button" data-back>← Назад</button><p class="muted"><a href="#f-'+p.id+'">'+esc(p.t)+'</a> · Сезон '+meta.season+', серия '+meta.number+'</p><h1>'+EH(K+'title',meta.title)+'</h1>'+(meta.originalTitle?'<p class="en">'+EH(K+'originalTitle',meta.originalTitle)+'</p>':'')+(meta.workingTranslation?'<p class="muted" style="font-size:13px">Русское название — рабочий перевод.</p>':'')+'<p class="muted">'+(meta.status==='released'?'Вышла':'Анонсирована')+(meta.date?' · '+fdate(meta.date):'')+'</p>'+
     B('ep.lead',pg,'Короткая подводка',meta.lead||ADM.edit?'<p class="lead" style="margin-top:16px">'+E(K+'lead',meta.lead,cx)+'</p>':'')+
     B('ep.plot',pg,'Содержание',meta.plot||ADM.edit?'<section class="panel pad" style="margin-top:20px"><h2>Содержание</h2>'+'<p class="story" style="white-space:pre-line">'+(ADM.edit?E(K+'plot',meta.plot,cx):spField('episode.'+meta.id+'.plot',meta.plot,[p.id],cx))+'</p>'+'</section>':'')+
@@ -1723,7 +1723,7 @@ var AOS_TIMELINE={
   'jj-1':[[2,1,19,'До «Эры Альтрона»']],
   'aou':[[2,20,22,'Хеликэрриер Фьюри и последствия «Эры Альтрона»']],
   'ant-man':[[3,1,19,'До «Противостояния»']],
-  'civil-war':[[3,20,22,'После принятия Заковийского договора']],
+  'civil-war':[[3,20,22,'После принятия Заковианского договора']],
   'homecoming':[[4,1,22,'Призрачный гонщик, ЖСМ и Фреймворк']],
   'ragnarok':[[5,1,18,'Возможное будущее и возвращение в 2018-й']],
   'infinity-war':[[5,19,22,'Одновременно с вторжением Таноса; Щелчок не показан']]
