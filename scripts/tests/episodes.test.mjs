@@ -144,3 +144,30 @@ test('characters follow the story and contain first appearances on project and e
   g.ADM.edit=false;g.go('f-iron-man');
   assert.match(doc.querySelector('.who').textContent,/Впервые появляются в КВМ/);
 });
+
+test('debuting characters render exactly once without losing cast members or episode notes',t=>{
+  const s=loadGuide();t.after(s.close);const {g,doc}=s;
+  g.SPO.mode='off';
+  function uniqueCast(links,expected){
+    const ids=[...links].map(a=>a.getAttribute('href').slice(3));
+    assert.equal(new Set(ids).size,ids.length,'no repeated cards');
+    assert.deepEqual(ids.sort(),[...expected].sort(),'complete cast');
+  }
+  for(const pid of ['iron-man','homecoming','wandavision']){
+    const p=g.P[pid];g.go('f-'+pid);
+    uniqueCast(doc.querySelectorAll('.who a.cast-chip'),p.cs.map(a=>a[0]));
+    assert.ok(doc.querySelector('.who').textContent.includes('Впервые появляются в КВМ'));
+    assert.ok(doc.querySelector('.who h2').textContent.includes('('+p.cs.length+')'));
+    g.getOvr().hide['p.firsts@'+pid]=1;g.go('f-'+pid);
+    uniqueCast(doc.querySelectorAll('.who a.cast-chip'),p.cs.map(a=>a[0]));
+    assert.ok(!doc.querySelector('.who').textContent.includes('Впервые появляются в КВМ'));
+    delete g.getOvr().hide['p.firsts@'+pid];
+  }
+  const p=g.P.wandavision,e=p.eps.find(e=>e.meta.firsts.length&&e[3].length>e.meta.firsts.length);
+  assert.ok(e);g.go('ep-'+e.id);
+  uniqueCast(doc.querySelectorAll('.episode-person > a'),e[3]);
+  const first=e.meta.firsts[0],card=doc.querySelector('.episode-person > a[href="#c-'+first+'"]').parentElement;
+  assert.ok(card.querySelector('p'),'debut retains individual episode description');
+  g.getOvr().hide['ep.firsts@'+e.id]=1;g.go('ep-'+e.id);
+  uniqueCast(doc.querySelectorAll('.episode-person > a'),e[3]);
+});
