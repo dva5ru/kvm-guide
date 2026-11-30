@@ -9,9 +9,9 @@ const SECTION_NAMES=['Киновселенная Marvel','Как смотрет�
 test('concept-six homepage shows sections in approved order and retains working routes',t=>{
   const s=loadGuide();t.after(s.close);const {doc,errors}=s;
   const sections=[...doc.querySelectorAll('.h6-page > section.h6-hero, .h6-page > section.h6-section')];
-  assert.equal(sections.length,9,'nine homepage sections');
+  assert.equal(sections.length,8,'eight visible homepage sections');
   assert.deepEqual(sections.map(x=>x.classList.contains('h6-hero')?'hero':x.className.match(/h6-(ways|focus|analysis|picks|recent|upcoming|history|random)/)?.[1]),
-    ['hero','ways','focus','analysis','picks','recent','upcoming','history','random']);
+    ['hero','ways','focus','picks','recent','upcoming','history','random']);
   for(const name of SECTION_NAMES)assert.ok(doc.querySelector('main').textContent.includes(name),name);
   const heroes=doc.querySelectorAll('.h6-portrait[href^="#c-"]');
   assert.equal(heroes.length,6,'six original Avengers character links');
@@ -123,15 +123,10 @@ test('hero stylesheet has subtle diagonal separators and slanted outer edges',()
 });
 
 
-test('published analytic essays are linked from the homepage and illustrated by local media',t=>{
+test('published analytic essays are hidden but preserved',t=>{
   const s=loadGuide();t.after(s.close);const {doc,errors}=s;
-  const cards=[...doc.querySelectorAll('.h6-analysis-card')];
-  assert.equal(cards.length,4,'four published essays featured on homepage');
-  for(const slug of ['visionquest','thanos','snap','vision']){
-    assert.equal(doc.querySelectorAll('.h6-analysis-card-main[href="#article-'+slug+'"]').length,1,'featured essay '+slug+' links to its own page');
-  }
-  assert.equal(doc.querySelectorAll('.h6-analysis-card-planned').length,0,'no featured essay is incorrectly marked as a draft');
-  assert.ok(doc.querySelector('.h6-analysis a[href="#articles"]'),'section links to essays hub');
+  assert.equal(doc.querySelectorAll('.h6-analysis-card').length,0);
+  assert.equal(doc.querySelector('a[href="#articles"]'),null);
   const hub=readFileSync(new URL('../../articles.html',import.meta.url),'utf8');
   assert.match(hub,/id="army"/,'original published article remains available');
   assert.match(hub,/Does the army know what's happening here/,'existing verified movie dialogue remains');
@@ -191,9 +186,7 @@ test('article editor saves a draft, uploads a cover and publishes the same chang
   assert.equal(draft.img['editorial-snap-cover'], 'img/editorial-snap-cover.webp?v=1');
 
   g.go('home');
-  const card = doc.querySelector('.h6-analysis-card-main[href="#article-snap"]');
-  assert.equal(card.querySelector('h3').textContent, 'Новый заголовок');
-  assert.match(card.querySelector('img').src, /editorial-snap-cover\.webp/);
+  assert.equal(doc.querySelector('.h6-analysis-card-main'),null);
   click(w, doc.querySelector('[data-adm="publish"]'));
   await settle();
   assert.ok(published);
