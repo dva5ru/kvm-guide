@@ -1760,7 +1760,7 @@ function route(){closeCastNote();
       '<p>Войдите в редактор, чтобы менять статьи и фотографии.</p><button type="button" class="btn primary" data-adm="login">Войти</button>');
   }
   if(html==null){html=notFound();title='Не найдено'}
-  if(window.KVMHome6)window.KVMHome6.unmount();if(MAP_IMAGE_OBSERVER)MAP_IMAGE_OBSERVER.disconnect();main.removeAttribute('data-static-path');main.innerHTML=html;window.KVMPaths?.restoreCrumbs?.();lazyBg(main);lazyMapImages(main);applyCopy();document.querySelectorAll('header.top,footer').forEach(function(el){applyCopy(el)});applyBlocks();applyNav();if(h==='home'&&window.KVMHome6)window.KVMHome6.mount(home6Context());main.classList.remove('enter');if(!window.KVMPaths?.hasMetadata?.())document.title=(title&&h!=='home'?title+' — ':'')+'Архив КВМ';
+  if(window.KVMHome6)window.KVMHome6.unmount();if(MAP_IMAGE_OBSERVER)MAP_IMAGE_OBSERVER.disconnect();main.removeAttribute('data-static-path');main.innerHTML=html;window.KVMPaths?.restoreCrumbs?.();lazyBg(main);lazyMapImages(main);applyCopy();document.querySelectorAll('header.top,footer').forEach(function(el){applyCopy(el)});applyBlocks();applyNav();if(h==='home'&&window.KVMHome6)window.KVMHome6.mount(home6Context());main.classList.remove('enter');if(!KEEP){void main.offsetWidth;main.classList.add('enter')}if(!window.KVMPaths?.hasMetadata?.())document.title=(title&&h!=='home'?title+' — ':'')+'Архив КВМ';
   if(window.KVMArchivePages&&window.KVMArchivePages.isRoute(h))window.KVMArchivePages.load(h,main,OVR,ADM);
   var articleEditor=main.querySelector('[data-article-editor]');
   if(articleEditor&&window.KVMArticles)window.KVMArticles.mountEditor(articleEditor,QP.article,OVR,function(key,text){
