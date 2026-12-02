@@ -35,7 +35,7 @@ test('episode descriptions remain editable and spoiler-safe after nesting inside
 
 test('multiple groups filter without duplicate hero cards and counts agree with memberships',t=>{
   const s=loadGuide();t.after(s.close);const {g,doc}=s;g.go('heroes');
-  for(const name of ['Мстители','Магия','Уэствью']){
+  for(const name of ['Мстители','Ведьмы и колдовство','Уэствью']){
     const b=[...doc.querySelectorAll('[data-hs-g]')].find(el=>el.dataset.hsG===name);click(s.w,b);
     assert.equal(doc.querySelectorAll('#hs-list a[href="#c-wanda"]').length,1,name);
     const expected=g.D.c.filter(c=>c.groups.includes(name)).length;
@@ -48,13 +48,13 @@ test('multiple groups filter without duplicate hero cards and counts agree with 
 
 test('admin group checkboxes and new groups survive reload, undo, redo, export and published overrides',t=>{
   const s=loadGuide();t.after(s.close);const {g,w,doc}=s;editMode(g);g.saveDraft();g.go('c-wanda');
-  const before=j(g.C.wanda.groups);click(w,checkbox(s,'wanda','Космос'));
-  assert.ok(g.C.wanda.groups.includes('Космос'));assert.ok(!g.C.tony.groups.includes('Космос'));
-  assert.ok(checkbox(s,'wanda','Магия').checked);assert.equal(doc.querySelector('#copyedit'),null);
-  g.histGo(-1);assert.deepEqual(j(g.C.wanda.groups),before);g.histGo(1);assert.ok(g.C.wanda.groups.includes('Космос'));
+  const before=j(g.C.wanda.groups);click(w,checkbox(s,'wanda','Асгард'));
+  assert.ok(g.C.wanda.groups.includes('Асгард'));assert.ok(!g.C.tony.groups.includes('Асгард'));
+  assert.ok(checkbox(s,'wanda','Ведьмы и колдовство').checked);assert.equal(doc.querySelector('#copyedit'),null);
+  g.histGo(-1);assert.deepEqual(j(g.C.wanda.groups),before);g.histGo(1);assert.ok(g.C.wanda.groups.includes('Асгард'));
   const form=doc.querySelector('[data-character-group-form="wanda"]');input(w,form.elements.group,'  Новая группа <пример>  ');form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
   assert.ok(g.C.wanda.groups.includes('Новая группа <пример>'));assert.equal(doc.querySelector('пример'),null);
-  click(w,checkbox(s,'wanda','Магия'));assert.ok(!g.C.wanda.groups.includes('Магия'));
+  click(w,checkbox(s,'wanda','Ведьмы и колдовство'));assert.ok(!g.C.wanda.groups.includes('Ведьмы и колдовство'));
   const saved=JSON.parse(w.localStorage.getItem('kvm-draft:/kvm-guide/:v1'));
   assert.deepEqual(JSON.parse(saved.text['c.wanda.groups']),j(g.C.wanda.groups));
   const fresh=loadGuide();t.after(fresh.close);fresh.g.setOvr(saved);fresh.g.go('c-wanda');
@@ -62,12 +62,12 @@ test('admin group checkboxes and new groups survive reload, undo, redo, export a
   const exported=g.selfHTML(JSON.stringify(saved),true);const embedded=JSON.parse(exported.match(/id="kvm-ovr">([\s\S]*?)<\/script>/)[1]);
   assert.equal(embedded.text['c.wanda.groups'],saved.text['c.wanda.groups']);
   fresh.g.setOvr({});assert.deepEqual(j(fresh.g.C.wanda.groups),before);
-  fresh.g.setOvr({text:{'c.wanda.g':'Другая группа'}});assert.equal(fresh.g.C.wanda.groups[0],'Другая группа');assert.ok(fresh.g.C.wanda.groups.includes('Магия'));
+  fresh.g.setOvr({text:{'c.wanda.g':'Другая группа'}});assert.equal(fresh.g.C.wanda.groups[0],'Другая группа');assert.ok(fresh.g.C.wanda.groups.includes('Ведьмы и колдовство'));
 });
 
 test('groups cannot be removed entirely or changed by a guest, and clearing drafts restores source memberships',t=>{
   const s=loadGuide();t.after(s.close);const {g,w}=s;editMode(g);g.go('c-stan-lee');click(w,checkbox(s,'stan-lee','Камео'));assert.deepEqual(j(g.C['stan-lee'].groups),['Камео']);
-  g.go('c-wanda');const el=checkbox(s,'wanda','Космос');g.ADM.on=false;g.ADM.can=false;click(w,el);assert.ok(!g.C.wanda.groups.includes('Космос'));
+  g.go('c-wanda');const el=checkbox(s,'wanda','Асгард');g.ADM.on=false;g.ADM.can=false;click(w,el);assert.ok(!g.C.wanda.groups.includes('Асгард'));
 });
 
 test('Ralph, Cameron and ten Commandos have complete cards and sourced project appearances',t=>{

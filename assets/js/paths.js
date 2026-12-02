@@ -34,12 +34,56 @@
   if (typeof document === 'undefined' || !document.querySelector('base[data-archive-paths]')) return;
 
   const app = root.KVMPaths;
+  const headSelector = 'head [data-page-seo]';
+  let activePath, activeCrumb = '', request;
+  const pathKey = () => location.pathname.replace(/\/index\.html$/, '/').replace(/\/?$/, '/');
+  function restoreCrumbs() {
+    const main = document.querySelector('#main');
+    if (!activeCrumb || !main || main.querySelector('[data-seo-crumb]') || activePath !== pathKey()) return;
+    main.insertAdjacentHTML('afterbegin', activeCrumb);
+  }
+  app.restoreCrumbs = restoreCrumbs;
+  app.hasMetadata = () => activePath === pathKey() && !!document.querySelector(headSelector);
   function updateMetadata() {
-    const canonical = document.querySelector('link[rel="canonical"]');
-    if (!canonical) return;
-    const url = new URL(location.pathname, canonical.href).href;
-    canonical.href = url;
-    document.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
+    if (!document.querySelector('meta[name="archive-static"]')) return;
+    const path = pathKey();
+    if (path === activePath) { restoreCrumbs(); return; }
+    request?.abort();
+    request = new AbortController();
+    const signal = request.signal;
+    if (activePath === undefined && document.querySelector('meta[name="archive-static"]').content === path) {
+      activePath = path;
+      activeCrumb = document.querySelector('[data-seo-crumb]')?.outerHTML || '';
+      return;
+    }
+    activePath = path;
+    activeCrumb = '';
+    document.querySelectorAll(headSelector).forEach(el => el.remove());
+    const canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    canonical.href = 'https://kvmarchive.ru' + path;
+    canonical.dataset.pageSeo = '';
+    document.head.append(canonical);
+    fetch(path + 'seo.json', {signal}).then(async response => {
+      if (!response.ok) throw Error('metadata');
+      const data = await response.json();
+      if (signal.aborted || path !== pathKey()) return;
+      if (data.redirect) {
+        const route = routeFor(new URL(data.redirect, location.origin));
+        if (route) app.navigate(route, true);
+        return;
+      }
+      document.querySelectorAll(headSelector).forEach(el => el.remove());
+      document.head.insertAdjacentHTML('beforeend', data.head);
+      activeCrumb = data.crumb || '';
+      document.dispatchEvent(new Event('kvm:metadata'));
+      restoreCrumbs();
+    }).catch(() => {
+      if (signal.aborted || path !== pathKey()) return;
+      const robots = document.createElement('meta');
+      robots.name = 'robots'; robots.content = 'noindex'; robots.dataset.pageSeo = '';
+      document.head.append(robots);
+    });
   }
   app.current = () => '#' + (routeFor(location) || 'not-found');
   app.hrefRoute = a => {

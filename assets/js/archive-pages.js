@@ -138,7 +138,7 @@
         const article = content.querySelector('article.ed-article');
         window.KVMArticles?.applyArticle?.(article, overrides, id);
         const title = article.querySelector('.ed-article-heading h1,.ed-article-heading h2');
-        if (title) document.title = title.textContent.trim() + ' — Архив КВМ';
+        if (title && !window.KVMPaths?.hasMetadata?.()) document.title = title.textContent.trim() + ' — Архив КВМ';
         if (admin?.on) {
           const edit = document.createElement('a');
           edit.href = '#admin/articles?article=' + id;
