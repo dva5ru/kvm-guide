@@ -709,12 +709,11 @@ nav.tabs a{min-height:40px;display:inline-flex;align-items:center}
 .film-series-entry>.muted{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:25px;margin-bottom:9px;font-size:13px;font-weight:600}
 .film-series-entry.current{position:relative;background:linear-gradient(155deg,var(--surface) 0%,var(--surface2) 100%);border-color:var(--soft);box-shadow:inset 0 3px 0 var(--red),0 12px 30px rgba(20,22,27,.10);transform:translateY(-3px)}
 .film-series-entry.current>.muted{color:var(--ink)}
-.film-series-entry.current>.muted::after{content:"ОТКРЫТО";padding:6px 7px;border-radius:5px;background:var(--ink);color:var(--surface);font-size:10px;font-weight:700;line-height:1;letter-spacing:.05em;white-space:nowrap}
 .film-series-entry.current>.card{outline:none;outline-offset:0}
 .film-series-entry.current>.card .cover{box-shadow:0 4px 14px rgba(20,22,27,.12)}
 .film-series-entry.current>.card:hover .cover{transform:translateY(-2px) rotate(0);box-shadow:0 8px 20px rgba(20,22,27,.18)}
 .film-series-entry.current>.card:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-@media(max-width:520px){.film-series .grid{gap:10px}.film-series-entry{padding:8px;border-radius:10px}.film-series-entry>.muted{font-size:12px}.film-series-entry.current>.muted::after{padding:5px;font-size:9px}}
+@media(max-width:520px){.film-series .grid{gap:10px}.film-series-entry{padding:8px;border-radius:10px}.film-series-entry>.muted{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.film-series-entry{transition:none}}
 .character-looks{margin-top:16px}.character-looks h3{margin-bottom:10px}.character-looks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin:12px 0}.character-look{display:flex;flex-direction:column;gap:6px;min-width:0}.character-look img{display:block;width:100%;height:120px;object-fit:cover;border-radius:8px}.character-look .portrait-trigger{width:100%}.character-look input{min-width:0;width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:inherit}.character-look span{font-size:13px}
 .project-items{margin-top:28px}.project-item-category{margin-top:16px}.project-item-category h3{margin-bottom:10px}
@@ -901,3 +900,6 @@ nav.tabs a{min-height:40px;display:inline-flex;align-items:center}
 .article-photo-fields .fld{flex-basis:100%}
 .article-photo-fields .imgone:focus-within{outline:2px solid var(--blue);outline-offset:2px}
 .article-photo-hide{font-size:13px}
+
+/* Shared archive detail cards */
+.eps .ep{background:var(--surface);border:1px solid var(--soft);border-radius:12px;padding:16px;margin:10px 0;align-items:start;gap:14px;box-shadow:none}.eps .ep-n{background:var(--surface2);border:1px solid var(--soft);border-radius:8px;display:grid;place-items:center;min-height:44px;font-size:22px}.eps .ep h3{margin:0}.eps .ep p:last-child{margin-bottom:0}.place-summary{padding:clamp(16px,3vw,28px);margin-top:14px;border:1px solid var(--soft);border-radius:12px;background:var(--surface);box-shadow:none}.place-summary .place-image{margin:16px 0}.place-summary .place-image .portrait-trigger{display:block;width:100%;text-align:left}.place-summary .place-image img{width:auto;max-width:100%;border:1px solid var(--soft);border-radius:10px}.film-series-entry.current>.card{outline:none}@media(max-width:520px){.eps .ep{grid-template-columns:38px minmax(0,1fr);padding:12px;gap:10px}.eps .ep-n{min-height:38px;font-size:19px}}
