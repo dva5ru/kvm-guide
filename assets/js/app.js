@@ -1336,8 +1336,9 @@ function toast(t){var x=document.createElement('div');x.className='toast';x.text
 function admInit(){
   var draft=draftRead();if(draft&&!overrideEqual(draft,PUB))OVR=draft;
   applyOVR();applyNav();
-  fetch('content.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null})
-    .then(function(j){if(j)acceptPublished(j)}).catch(function(){}).then(admCaps)
+  var published=globalThis.KVMPublished || fetch('content.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null});
+  published
+    .then(function(j){if(j && (!globalThis.KVMPublished || !PUB || PUB.ts!==j.ts))acceptPublished(j)}).catch(function(){}).then(admCaps)
 }
 function admCaps(){if(window.KVM_PUBLIC||!window.claude||!window.claude.use)return;
   window.claude.use('user').then(function(u){return u?u.canEdit():false}).then(function(ok){if(!ok)return;ADM.can=true;ADM.on=true;window.__kvmAdmin={setImg:function(k,u){OVR.img[k]=u;IMG=OVR.img;saveDraft()},setText:function(k,v){OVR.text[k]=v;applyOVR();saveDraft()}};
@@ -1731,7 +1732,7 @@ function route(){closeCastNote();
   try{h=decodeURIComponent(h)}catch(e){}
   if(!h)h='home';if(LEGACY[h])h=LEGACY[h];if((h==='articles'||/^article-/.test(h))&&(!ADM.on||ADM.guest)){gotoRoute('home',true);return}
   var need=dataNeeds(h);if(need.length&&!KVMData.has(need)){var token=h;PENDING_SCROLL=token;
-    main.innerHTML='<p data-kvm-loading class="muted" style="padding:24px">Загружаю…</p>';
+    if(main.dataset.staticPath!==location.pathname)main.innerHTML='<p data-kvm-loading class="muted" style="padding:24px">Загружаю…</p>';
     KVMData.ensure(need).then(function(){var now=routeHash().replace(/^#/,'').split('?')[0];try{now=decodeURIComponent(now)}catch(e){}if((now||'home')===token||LEGACY[now]===token)route()},
       function(e){KVMData.showError(e&&e.message,'Не удалось загрузить раздел',function(){route()})});return}
   if(qi>=0)proReadQS(QP);if(h==='catalog'&&qi>=0)ctFromQS(QP);if(h==='timeline'&&qi>=0){if(QP.scope)TLV.scope=QP.scope;if(QP.view)TLV.view=QP.view;if(QP.order)TLV.order=QP.order}
@@ -1747,6 +1748,10 @@ function route(){closeCastNote();
   else if(m){var OGI={};D.enc.orgs.forEach(function(o){OGI[o[0]]=o});var RCI={};D.enc.races.forEach(function(r){RCI[r[0]]=r});var AIX={};artAll().forEach(function(a){AIX[a.id]=a});var RTI={};(D.routes||[]).forEach(function(r){RTI[r[0]]=r});
     var src={o:[OGI,orgView],w:[RTI,routeView],f:[P,projectView],c:[C,charView],p:[PL,placeView],e:[EV,eventView],l:[LN,lineView],a:[AIX,artView],r:[RCI,raceView]}[m[1]],o=src[0][m[2]];if(o){html=src[1](o);title=m[1]==='p'?o.n:(o.t||o.n||o[1])}}
   else{var vh=h==='events'?'timeline':h;if(VIEWS[vh]){html=VIEWS[vh]();if(ENC_KEYS[vh])html=crumbEnc()+html;title=NAV6T[navFor(vh)]||''}}
+  if(h==='map'||h==='catalog'){
+    var isMap=h==='map', entries=(isMap?D.pl:D.p).slice().sort(function(a,b){return (a.n||a.t).localeCompare(b.n||b.t,'ru')});
+    html+='<details class="panel pad"><summary>'+(isMap?'Алфавитный указатель мест':'Алфавитный указатель проектов')+'</summary><ul>'+entries.map(function(x){return '<li><a href="#'+(isMap?'p-':'f-')+esc(x.id)+'">'+esc(isMap?x.n:x.t)+'</a></li>'}).join('')+'</ul></details>';
+  }
   if(h==='admin/articles'){
     title='Редактор статей';
     html='<h1>Редактор статей</h1>'+(ADM.on?
@@ -1755,7 +1760,7 @@ function route(){closeCastNote();
       '<p>Войдите в редактор, чтобы менять статьи и фотографии.</p><button type="button" class="btn primary" data-adm="login">Войти</button>');
   }
   if(html==null){html=notFound();title='Не найдено'}
-  if(window.KVMHome6)window.KVMHome6.unmount();if(MAP_IMAGE_OBSERVER)MAP_IMAGE_OBSERVER.disconnect();main.innerHTML=html;lazyBg(main);lazyMapImages(main);applyCopy();document.querySelectorAll('header.top,footer').forEach(function(el){applyCopy(el)});applyBlocks();applyNav();if(h==='home'&&window.KVMHome6)window.KVMHome6.mount(home6Context());main.classList.remove('enter');document.title=(title&&h!=='home'?title+' — ':'')+'Архив КВМ';
+  if(window.KVMHome6)window.KVMHome6.unmount();if(MAP_IMAGE_OBSERVER)MAP_IMAGE_OBSERVER.disconnect();main.removeAttribute('data-static-path');main.innerHTML=html;window.KVMPaths?.restoreCrumbs?.();lazyBg(main);lazyMapImages(main);applyCopy();document.querySelectorAll('header.top,footer').forEach(function(el){applyCopy(el)});applyBlocks();applyNav();if(h==='home'&&window.KVMHome6)window.KVMHome6.mount(home6Context());main.classList.remove('enter');if(!window.KVMPaths?.hasMetadata?.())document.title=(title&&h!=='home'?title+' — ':'')+'Архив КВМ';
   if(window.KVMArchivePages&&window.KVMArchivePages.isRoute(h))window.KVMArchivePages.load(h,main,OVR,ADM);
   var articleEditor=main.querySelector('[data-article-editor]');
   if(articleEditor&&window.KVMArticles)window.KVMArticles.mountEditor(articleEditor,QP.article,OVR,function(key,text){

@@ -15,8 +15,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: npm ci --ignore-scripts
       - id: pages
+        env:
+          GA4_ID: ${{ vars.GA4_ID }}
+          METRIKA_ID: ${{ vars.METRIKA_ID }}
         run: node scripts/build-pages.mjs
+      - name: Validate published HTML, links and sitemap
+        run: python3 scripts/check-pages.py "${{ steps.pages.outputs.directory }}"
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:

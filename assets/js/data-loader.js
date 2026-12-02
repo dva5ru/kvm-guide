@@ -58,8 +58,10 @@
   var started=false;
   function boot(){
     var m=document.getElementById('main');
-    if(m)m.innerHTML='<p data-kvm-loading style="padding:24px;color:#596070">Загружаю Архив КВМ…</p>';
+    if(m && m.dataset.staticPath!==location.pathname)m.innerHTML='<p data-kvm-loading style="padding:24px;color:#596070">Загружаю Архив КВМ…</p>';
     var extra=editorWanted()?groups():[];
+    var published = m && m.dataset.staticPath ? fetch('content.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}):null;
+    if(published)window.KVMPublished=published;
     Promise.all(manifest.files.map(getJSON)).then(function(parts){
       var all={},D={};
       parts.forEach(function(part){for(var k in part)all[k]=part[k]});
@@ -67,7 +69,9 @@
       for(var k in all)if(!(k in D))D[k]=all[k];
       window.KVM_DATA=D;
       // для редактора подробности вливаются до запуска сайта — правки ещё не наложены
-      return Promise.all(extra.map(loadGroup));
+      return Promise.all(extra.map(loadGroup).concat(published ? published.then(function(value){
+        if(value)document.getElementById('kvm-ovr').textContent=JSON.stringify(value);
+      }) : []));
     }).then(function(){
       if(started)return;started=true;
       var s=document.createElement('script');s.id='kvm-app';s.src=manifest.app;
@@ -76,5 +80,7 @@
     }).catch(function(e){showError(e&&e.message)});
   }
   window.KVM_RELOAD_DATA=boot;
-  boot();
+  if(document.querySelector('main[data-static-path]') && document.visibilityState==='visible' && !editorWanted()){
+    requestAnimationFrame(function(){requestAnimationFrame(boot)});
+  }else boot();
 })();
