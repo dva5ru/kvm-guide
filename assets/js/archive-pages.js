@@ -107,8 +107,10 @@
     return wrap;
   }
 
+  function currentHash() { return window.KVMPaths?.current?.() || window.location.hash; }
+
   function selectedSection() {
-    const query = window.location.hash.split('?')[1] || '';
+    const query = currentHash().split('?')[1] || '';
     return new URLSearchParams(query).get(sectionParam);
   }
 
@@ -126,7 +128,7 @@
     if (!marker) return;
     sourceDocument(sourceName(route)).then(doc => {
       if (current !== navigationId || !marker.isConnected ||
-          window.location.hash.replace(/^#/, '').split('?')[0] !== route) return;
+          currentHash().replace(/^#/, '').split('?')[0] !== route) return;
       const content = build(route, doc);
       marker.replaceWith(content);
       if (route === 'articles') {
@@ -167,8 +169,10 @@
     const target = [...wrap.querySelectorAll('[id]')].find(el => '#' + el.id === href);
     if (!target) return;
     event.preventDefault();
-    const route = window.location.hash.slice(1).split('?')[0];
-    history.replaceState(history.state, '', '#' + route + '?section=' + encodeURIComponent(target.id));
+    const route = currentHash().slice(1).split('?')[0];
+    const next = route + '?section=' + encodeURIComponent(target.id);
+    if (window.KVMPaths?.navigate) window.KVMPaths.navigate(next, true, false);
+    else history.replaceState(history.state, '', '#' + next);
     target.scrollIntoView({behavior: 'smooth', block: 'start'});
   }, true);
 

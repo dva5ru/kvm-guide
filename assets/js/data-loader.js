@@ -54,7 +54,7 @@
     setMerger:function(fn){merger=fn}, // код сайта передаёт сюда «снять правки → влить → наложить правки»
     showError:showError
   };
-  function editorWanted(){try{return !!localStorage.getItem('kvm-gh')||/^#admin/.test(location.hash)||!!window.claude}catch(e){return /^#admin/.test(location.hash)}}
+  function editorWanted(){try{return !!localStorage.getItem('kvm-gh')||/^#admin/.test(window.KVMPaths?.current?.() || location.hash)||!!window.claude}catch(e){return /^#admin/.test(window.KVMPaths?.current?.() || location.hash)}}
   var started=false;
   function boot(){
     var m=document.getElementById('main');
