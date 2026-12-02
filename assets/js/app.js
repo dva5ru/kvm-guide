@@ -165,14 +165,14 @@ D.c.forEach(function(c){c.groups=cleanGroups(c.groups||[c.g]);
   Object.defineProperty(c,'g',{enumerable:true,configurable:true,get:function(){return c.groups[0]||''},set:function(v){c.groups=cleanGroups([String(v)].concat(c.groups.slice(1)))}});
   Object.defineProperty(GROUP_TEXT,c.id,{get:function(){return JSON.stringify(c.groups)},set:function(v){try{var gs=cleanGroups(JSON.parse(v));if(gs.length)c.groups=gs}catch(e){}}});
 });
-function characterGroups(c){return cleanGroups(c.groups.map(function(g){return g==='Квест Вижна'||g==='ВижнКвест'?'Окружение Вижна':g}))}
+function characterGroups(c){return cleanGroups(c.groups).filter(function(g){return g!=='Без группы'})}
 function groupChoices(){var gs=Object.create(null);D.c.forEach(function(c){characterGroups(c).forEach(function(g){gs[g]=1})});return Object.keys(gs).sort(function(a,b){return a.localeCompare(b,'ru')})}
 function characterGroupEditor(c){if(!ADM.edit)return '';return '<fieldset class="character-groups-editor"><legend>Группы персонажа</legend><div class="chips">'+groupChoices().map(function(g){return '<label class="chip"><input type="checkbox" data-character-group="'+esc(c.id)+'" value="'+esc(g)+'"'+(characterGroups(c).indexOf(g)>=0?' checked':'')+'> '+esc(g)+'</label>'}).join('')+'</div><form data-character-group-form="'+esc(c.id)+'"><label>Новая группа <input name="group" maxlength="60" required aria-label="Название новой группы"></label> <button class="btn" type="submit">Добавить</button></form></fieldset>'}
 function saveCharacterGroups(cid,groups){if(!ADM.can||!ADM.on||!ADM.edit||!C[cid])return;var gs=cleanGroups(groups);if(!gs.length){toast('Оставьте хотя бы одну группу');rerender();return}setText('c.'+cid+'.groups',JSON.stringify(gs))}
 function characterAppearances(c){return c.app.filter(function(a){var p=P[a[0]];return !(p.editionOf&&c.app.some(function(old){return old[0]===p.editionOf}))})}
 
-var HERO_TEAM_GROUPS='|Мстители|Громовержцы|Стражи Галактики|Ревущие командос|Щ.И.Т.|Гидра|Дора Миладже|Опустошители|Кри|Скруллы|Чёрный орден|Чёрные вдовы|Десять колец|УВИ|Наблюдатели|Варианты Локи|Люди Икс|Фантастическая четвёрка|Вечные|Защитники|Кунь-Лунь|Государственная власть|';
-var HERO_WORLD_GROUPS='|Ваканда|Уэствью|Асгард|Космос|Мультивселенная|Другие вселенные|Адская кухня|Улицы Нью-Йорка|Вторая мировая|';
+var HERO_TEAM_GROUPS='|Мстители|Громовержцы|Стражи Галактики|Ревущие командос|Щ.И.Т.|Гидра|Дора Миладже|Опустошители|Кри|Скруллы|Чёрный орден|Чёрные вдовы|Десять колец|УВИ|Наблюдатели|Локи|Суперсолдаты|Дэдпул|Люди Икс|Фантастическая четвёрка|Вечные|Защитники|Кунь-Лунь|Государственная власть|';
+var HERO_WORLD_GROUPS='|Ваканда|Уэствью|Асгард|Мультивселенная|Другие вселенные|Адская кухня|Улицы Нью-Йорка|Вторая мировая|';
 function heroGroupKind(g){return HERO_TEAM_GROUPS.indexOf('|'+g+'|')>=0?'teams':HERO_WORLD_GROUPS.indexOf('|'+g+'|')>=0?'worlds':'themes'}
 function heroGroupButton(group,label,count){
   var selected=HS.g===group;
@@ -995,10 +995,10 @@ function episodeView(p,e,i){var meta=e.meta,K='episode.'+e.id+'.',prev=p.eps[i-1
 function filmSeriesList(p,cx){
  var group=FILM_SERIES[p.id];if(!group||group.length<2)return '';
  return '<section class="eps film-series"><h2>Фильмы серии <span class="muted">('+group.length+')</span></h2>'+
- '<p class="muted">Это отдельные фильмы одной серии. Сейчас открыта часть '+(group.indexOf(p.id)+1)+' из '+group.length+'.</p>'+
+
  '<div class="grid" style="margin-top:14px">'+group.map(function(id,i){return '<div class="film-series-entry'+(id===p.id?' current':'')+'"><span class="muted">Часть '+(i+1)+'</span>'+card(id)+'</div>'}).join('')+'</div></section>'
 }
-function episodeList(p,cx){if(!p.eps)return '';var seasons=[];p.eps.forEach(function(e){if(seasons.indexOf(e.meta.season)<0)seasons.push(e.meta.season)});return '<section class="eps"><h2>Серии <span class="muted">('+p.eps.length+')</span></h2>'+seasons.map(function(sn){return '<h3 style="margin-top:20px">Сезон '+sn+'</h3>'+p.eps.filter(function(e){return e.meta.season===sn}).map(function(e){return '<article class="ep"><div class="ep-n">'+e[0]+'</div><div><h3><a href="'+episodeHref(e)+'">'+esc(e[1])+'</a></h3>'+(e.meta.lead?'<p>'+(ADM.edit?E('episode.'+e.id+'.lead',e.meta.lead,cx):spField('episode.'+e.id+'.lead',e.meta.lead,[p.id],cx))+'</p>':'')+'<p class="muted">'+(e.meta.status==='released'?'Вышла':'Анонсирована')+(e.meta.date?' · '+fdate(e.meta.date):'')+'</p><p><a href="'+episodeHref(e)+'">Открыть серию →</a></p></div></article>'}).join('')}).join('')+'</section>'}
+function episodeList(p,cx){if(!p.eps)return '';var seasons=[];p.eps.forEach(function(e){if(seasons.indexOf(e.meta.season)<0)seasons.push(e.meta.season)});return '<section class="eps"><h2>Серии <span class="muted">('+p.eps.length+')</span></h2>'+seasons.map(function(sn){return '<h3 style="margin-top:20px">Сезон '+sn+'</h3>'+p.eps.filter(function(e){return e.meta.season===sn}).map(function(e){return '<article class="panel ep"><div class="ep-n">'+e[0]+'</div><div><h3><a href="'+episodeHref(e)+'">'+esc(e[1])+'</a></h3>'+(e.meta.lead?'<p>'+(ADM.edit?E('episode.'+e.id+'.lead',e.meta.lead,cx):spField('episode.'+e.id+'.lead',e.meta.lead,[p.id],cx))+'</p>':'')+'<p class="muted">'+(e.meta.status==='released'?'Вышла':'Анонсирована')+(e.meta.date?' · '+fdate(e.meta.date):'')+'</p><p><a href="'+episodeHref(e)+'">Открыть серию →</a></p></div></article>'}).join('')}).join('')+'</section>'}
 
 var DOOMSDAY_POST_LINKS=[
   {id:'thunderbolts',scene:1,tier:'direct'},{id:'ff-first-steps',scene:0,tier:'direct'},
@@ -1103,13 +1103,12 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeCastNot
 function projectView(p){if(p.editionOf)return editionOnlyView(p);if(isFutureFilm(p))return announcedFilmView(p);var pg=p.id,cx=ctxP([p.id]),nb=chronoNeighbors(p),K='p.'+p.id+'.';
   var facts=projectTimeFacts(p).concat([['Студия',D.studios[p.st]],['Тип',D.k[p.k]+(p.sg?', сезон '+p.sn+' из '+D.sg[p.sg].length:'')]]);
   if(p.ord)facts.push(['Место в хронологии','№ '+p.ord+' из '+CANON.length+', эпоха «'+ERA[p.era].n+'»']);
-  var lines=p.ln.map(function(lid){var o=lineNeighbors(p,lid);if(!o)return '';return '<div class="lnrow"><a class="lname" href="#l-'+lid+'">'+esc(lnName(lid))+' <span class="muted">('+(o.i+1)+' из '+o.n+')</span></a><span>'+(o.prev?'<a href="#f-'+o.prev.id+'">← '+esc(o.prev.t)+'</a>':'<span class="muted">это начало</span>')+'</span><span class="nx">'+(o.next?'<a href="#f-'+o.next.id+'">'+esc(o.next.t)+' →</a>':'<span class="muted">пока последнее</span>')+'</span></div>'}).join('');
   var pre=(p.refs||[]).slice();if(!pre.length)p.ln.forEach(function(lid){var o=lineNeighbors(p,lid);if(o&&o.prev&&pre.indexOf(o.prev.id)<0)pre.push(o.prev.id)});
   var seriesPost=seasonPost(p),unknownSeriesPost=p.eps&&p.eps.some(function(e){return e.meta.post===null});
   var post=seriesPost;if(post===null)post=p.post==null||unknownSeriesPost&&!p.post.length?'':(p.post.length?'<ul class="keys">'+p.post.map(function(x,i){return '<li><b>'+(p.post.length>1?(i+1)+'-я сцена. ':'')+'</b>'+E(K+'post.'+i,x,cx)+'</li>'}).join('')+'</ul>':'<p class="muted" style="margin-top:8px">Сцен после титров нет.</p>');
   var tlh=(p.tl||[]).map(function(t){var txt=t[3]!=null&&t[3]!==''&&!t[2]?D.tl[t[3]][2]:t[1];return '<li'+(t[2]?' class="k"':'')+'><b>'+esc(t[0])+'</b><span>'+(t[2]?'<a href="#e-'+t[2]+'">'+esc(EV[t[2]]?evName(EV[t[2]]):t[1])+'</a> <span class="kev-tag">ключевое событие</span>':(t[3]!=null&&t[3]!==''?(ADM.edit?E('tl.'+t[3],txt,cx):spField('tl.'+t[3],txt,[p.id],cx)):SPW([p.id],lk(txt,cx),true)))+'</span></li>'}).join('');
   return '<button class="back" type="button" data-back>← Назад</button><div class="dhead"><div class="cvcol">'+cover(p,'big')+imgOneBtn('f-'+p.id)+'</div><div class="info"><h1>'+EH(K+'t',p.t)+'</h1><div class="en">'+esc(p.en)+'</div>'+B('p.seasons',pg,'Сезоны',seasonBar(p))+
-  editionBar(p)+'<div class="badges">'+stBadge(p.s)+'</div><p class="muted" style="margin-top:8px;font-size:15px">'+esc(D.st[p.s][1])+'</p>'+
+  editionBar(p)+'<div class="badges">'+stBadge(p.s)+'</div>'+
   B('p.facts',pg,'Факты','<dl class="facts">'+facts.map(function(f){return '<div><dt>'+f[0]+'</dt><dd>'+esc(f[1])+'</dd></div>'}).join('')+'</dl>')+'</div></div>'+
   '<div class="cols"><div>'+B('p.about',pg,'Короткое описание',p.ab||ADM.edit?'<p class="about">'+(ADM.edit?E(K+'ab',p.ab,cx):spField('p.'+p.id+'.ab',p.ab,[p.id],cx))+'</p>':'')+
   B('p.diff',pg,'Отличия редакции',p.editionDifferences?'<div class="panel pad" style="margin-top:24px"><h2>Чем отличается эта версия</h2><p>'+esc(p.editionDifferences)+'</p>'+''+'</div>':'')+B('p.story',pg,'Сюжет',p.sto||ADM.edit?'<h2 style="margin-top:28px">Сюжет</h2>'+storyHTML(p,K,cx):'')+
@@ -1124,7 +1123,6 @@ function projectView(p){if(p.editionOf)return editionOnlyView(p);if(isFutureFilm
   B('p.items',pg,'Предметы и материалы',projectItemList(p))+'</div>'+
   '<div>'+B('p.nav',pg,'Раньше и дальше по хронологии',p.ord?'<h3>Что смотреть дальше</h3>'+((p.next||[]).length?'<ul class="evlist nextl" style="margin:8px 0 12px">'+p.next.filter(function(id){return P[id]}).map(function(id){var q=P[id],sl=p.ln.filter(function(l){return q.ln.indexOf(l)>=0})[0];var why=(p.nextReasons||{})[id]||(sl?'Продолжение сюжетной линии «'+lnName(sl)+'»':'Связанные события и последствия предыдущей истории');return '<li>'+pLink(id)+'<div class="muted" style="font-size:13px;margin-top:3px">'+esc(why)+'</div></li>'}).join('')+'</ul>':'')+'<div class="navpair" style="margin-top:10px">'+(nb[0]?'<a class="panel" href="#f-'+nb[0].id+'"><small>← Раньше по хронологии</small><b>'+esc(nb[0].t)+'</b></a>':'<span></span>')+(nb[1]?'<a class="panel nx" href="#f-'+nb[1].id+'"><small>Дальше по хронологии →</small><b>'+esc(nb[1].t)+'</b></a>':'<span></span>')+'</div>':'')+
   B('p.pre',pg,'Перед просмотром',pre.length?'<h3 style="margin-top:26px">Перед просмотром</h3><div class="chips" style="margin-top:10px">'+pre.slice(0,3).map(pLink).join('')+'</div>'+(pre.length>3?'<details class="more-d"><summary>Ещё '+(pre.length-3)+' '+plural(pre.length-3,['проект','проекта','проектов'])+'</summary><div class="chips" style="margin-top:8px">'+pre.slice(3).map(pLink).join('')+'</div></details>':''):(p.ord?'<h3 style="margin-top:26px">Перед просмотром</h3><p class="muted" style="font-size:15px;margin-top:6px">Можно смотреть без подготовки.</p>':''))+
-  B('p.lines',pg,'Сюжетные линии',lines?'<h3 style="margin-top:26px">Сюжетные линии</h3><div style="margin-top:8px">'+lines+'</div>':'')+
   B('p.places',pg,'Места',p.pl.length?'<h3 style="margin-top:26px">Места</h3><div class="chips" style="margin-top:10px">'+p.pl.map(plLink).join('')+'</div>':'')+
   B('p.events',pg,'Ключевые события',p.ev.length?'<h3 style="margin-top:26px">Ключевые события</h3><div class="chips" style="margin-top:10px">'+p.ev.map(evLink).join('')+'</div>':'')+'</div></div>';
 }
@@ -1168,8 +1166,8 @@ function eventView(e){var eps=(e.episodeIds||[]).map(function(id){return EP_LOOK
   (eps.length?'<div class="chips" style="margin-top:10px">'+eps.map(function(ref){return '<a class="chip" href="'+episodeHref(ref.e)+'">'+esc(ref.e.meta.title)+' · С'+ref.e.meta.season+'Э'+ref.e[0]+'</a>'}).join('')+'</div>':'')+
   '</section>'+(e.ch.length?'<section><h2>Кто участвовал</h2><div class="hgrid" style="margin-top:14px">'+e.ch.filter(function(id){return C[id]}).map(function(id){return hcard(C[id])}).join('')+'</div></section>':'')}
 function placeView(x){var TT={e:'Место на Земле',c:'Космос',r:'Измерение или пространство',u:'Вселенная',o:'Особая локация'},mcu=x.pr.filter(function(id){return MCU[P[id].s]}),oth=x.pr.filter(function(id){return !MCU[P[id].s]});
-  return '<button class="back" type="button" data-back>← Назад</button>'+placeMeta(x)+'<h1>'+esc(x.n)+'</h1><div class="badges"><span class="chip">'+TT[x.t]+'</span>'+(placeAtlasContext(x)?'<a class="chip" href="#map" data-show-on-map="'+x.id+'">Показать на карте Marvel</a>':'')+'</div>'+
-  (imgSrc('pl-'+x.id)?'<div class="place-image"><button type="button" data-zoom-key="pl-'+x.id+'" class="portrait-trigger" aria-label="Увеличить фото места"><img loading="lazy" src="'+esc(imgSrc('pl-'+x.id))+'" alt="'+esc(x.n)+'"></button></div>':'')+imgOneBtn('pl-'+x.id)+'<p class="about" style="margin-top:16px">'+(ADM.edit?E('pl.'+x.id+'.ab',x.ab,ctxP(x.pr),x.id):spField('pl.'+x.id,x.ab,x.pr,ctxP(x.pr),x.id))+'</p>'+
+  return '<button class="back" type="button" data-back>← Назад</button><div class="panel place-summary">'+placeMeta(x)+'<h1>'+esc(x.n)+'</h1><div class="badges"><span class="chip">'+TT[x.t]+'</span>'+(placeAtlasContext(x)?'<a class="chip" href="#map" data-show-on-map="'+x.id+'">Показать на карте Marvel</a>':'')+'</div>'+
+  (imgSrc('pl-'+x.id)?'<div class="place-image"><button type="button" data-zoom-key="pl-'+x.id+'" class="portrait-trigger" aria-label="Увеличить фото места"><img loading="lazy" src="'+esc(imgSrc('pl-'+x.id))+'" alt="'+esc(x.n)+'"></button></div>':'')+imgOneBtn('pl-'+x.id)+'<p class="about" style="margin-top:16px">'+(ADM.edit?E('pl.'+x.id+'.ab',x.ab,ctxP(x.pr),x.id):spField('pl.'+x.id,x.ab,x.pr,ctxP(x.pr),x.id))+'</p></div>'+
   placeLocalMap(x)+(placeHasGeo(x)&&!placeChildren(x).length?'':placeScheme(x))+(x.interiorZones?'<section><h2>Внутри локации</h2><div class="chips">'+x.interiorZones.map(function(n){return '<span class="chip">'+esc(n)+'</span>'}).join('')+'</div></section>':'')+placeSceneRefs(x)+
   (x.ev.length?'<section><h2>Что здесь произошло</h2><ul class="tl" style="margin-top:16px">'+x.ev.map(evItem).join('')+'</ul></section>':'')+
   (mcu.length?'<section><h2>Проекты КВМ</h2><div class="grid" style="margin-top:14px">'+mcu.map(card).join('')+'</div></section>':'')+(oth.length?'<section><h2>Вне КВМ</h2><div class="grid" style="margin-top:14px">'+oth.map(card).join('')+'</div></section>':'')+sourceLinks(x)}
@@ -1404,6 +1402,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&doc
 var VIEWS={routes:routesView,images:imagesView,stones:stonesView,races:racesView,links:linksView,teams:teamsView,universes:universesView,home:home,timeline:timeline,catalog:catalog,heroes:heroes,map:mapView,events:eventsView,lines:linesView,'post-credits':postCreditsView};
 var NAVKEY={f:'catalog',c:'heroes',p:'map',e:'events',l:'lines'};
 var STACK=[],SCROLL={},CUR=null,NAVBACK=false;
+function sameCharacterFamily(a,b){if(!a||!b||a.indexOf('c-')!==0||b.indexOf('c-')!==0)return false;var x=C[a.slice(2)],y=C[b.slice(2)];return !!(x&&y&&x.verGroup&&x.verGroup===y.verGroup)}
 
 window.addEventListener(window.KVMPaths?.current?'kvmnavigate':'hashchange',route);
 window.addEventListener('resize',function(){if(document.getElementById('kmap'))drawMarkers()});
@@ -1465,7 +1464,21 @@ document.addEventListener('click',function(e){
   if(t.hasAttribute('data-yg')){var ys=document.getElementById('yside');ys.innerHTML=placeSide(t.getAttribute('data-yg'))+mapAdminBox('tree',t.getAttribute('data-yg'));ys.classList.remove('flash');void ys.offsetWidth;ys.classList.add('flash');document.querySelectorAll('[data-yg]').forEach(function(g){g.classList.toggle('sel',g===t)});if(window.innerWidth<900)ys.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(t.hasAttribute('data-scroll')){var el=document.getElementById(t.getAttribute('data-scroll'));if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(t.hasAttribute('data-evm')){EVS.mode=t.getAttribute('data-evm');main.querySelectorAll('[data-evm]').forEach(function(b){b.classList.toggle('on',b===t)});document.getElementById('evd').innerHTML=evDetail();return}
-  if(t.hasAttribute('data-back')){var prev=STACK.length>1?STACK[STACK.length-2]:null,before=routeHash();if(!prev){gotoRoute('home');return}try{history.back()}catch(x){}setTimeout(function(){if(routeHash()===before)gotoRoute(prev,true)},350);return}
+  if(t.hasAttribute('data-back')){
+    var i=STACK.length-2;
+    while(i>=0&&sameCharacterFamily(CUR,STACK[i]))i--;
+    var prev=i>=0?STACK[i]:null;
+    if(CUR&&CUR.indexOf('c-')===0){
+      if(prev)STACK.splice(i+1,STACK.length-i-2);
+      gotoRoute(prev||'heroes',true);
+      return
+    }
+    var before=routeHash();
+    if(!prev){gotoRoute('home');return}
+    try{history.back()}catch(x){}
+    setTimeout(function(){if(routeHash()===before)gotoRoute(prev,true)},350);
+    return
+  }
   if(t.hasAttribute('data-tl-mode')){TL.mode=t.getAttribute('data-tl-mode');main.querySelectorAll('[data-tl-mode]').forEach(function(b){b.classList.toggle('on',b===t)});document.getElementById('tl-list').innerHTML=tlList();return}
   if(t.hasAttribute('data-ct-st')){var k=t.getAttribute('data-ct-st');CT.st[k]=CT.st[k]?0:1;t.classList.toggle('on',!!CT.st[k]);document.getElementById('ct-list').innerHTML=ctList();return}
   if(t.hasAttribute('data-ct-only')){var k2=t.getAttribute('data-ct-only');Object.keys(CT.st).forEach(function(x){CT.st[x]=x===k2?1:0});CT.studio='all';CT.kind='all';CT.q='';return}
