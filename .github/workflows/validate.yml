@@ -75,3 +75,6 @@ jobs:
         run: node --test scripts/tests/mcu-places-main.test.mjs
       - name: Check fast image loading and browser cache safety
         run: node --test scripts/tests/image-performance.test.mjs
+
+      - name: Check narrative completeness, reality links and stale overrides
+        run: node --test scripts/tests/editorial-reality-fix.test.mjs
