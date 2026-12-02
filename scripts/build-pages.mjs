@@ -71,8 +71,9 @@ for(const page of pages.values()){
   if(page.kind!=='section' && (!page.summary || page.summary.length<75)) audit.push([path,'Короткое исходное описание или требуется проверка текста',page.summary||'']);
   if(/(?:Уточняется|информация уточняется|подробности появятся|добавьте описание)/i.test(page.summary||'')) audit.push([path,'Возможная редакционная заглушка',page.summary]);
   const tag=mark(metaHTML(meta));
-  const crumbs=meta.breadcrumbs.slice(0,-1).map(b=>'<a href="'+esc(b.url.slice(origin.length))+'">'+esc(b.name)+'</a>').join(' / ');
-  const nav=crumbs?'<nav class="crumb" data-seo-crumb aria-label="Хлебные крошки">'+crumbs+' / '+esc(page.heading)+'</nav>':'';
+  const separator='<span aria-hidden="true">/</span>';
+  const crumbs=meta.breadcrumbs.slice(0,-1).map(b=>'<a href="'+esc(b.url.slice(origin.length))+'">'+esc(b.name)+'</a>').join(separator);
+  const nav=crumbs?'<nav data-seo-crumb aria-label="Хлебные крошки">'+crumbs+separator+'<span aria-current="page">'+esc(page.heading)+'</span></nav>':'';
   write(path,'seo.json',JSON.stringify({head:tag,crumb:nav}));
   const html=shell.replace('</head>',()=>marker(path)+tag+'\n</head>').replace(/(<main id="main"[^>]*)(><\/main>)/,(_,start)=>start+' data-static-path="'+esc(path)+'">'+nav+main.innerHTML+'</main>');
   write(path,'index.html',html);
