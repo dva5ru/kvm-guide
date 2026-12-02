@@ -798,11 +798,11 @@ function imgHaveHTML(){var ks=Object.keys(IMG).sort(),folders=ks.some(function(k
 
 // ---------- админка: правки, блоки, картинки, публикация ----------
 var ADM={can:false,on:false,edit:false,guest:false,art:null,assets:null};
-var OVR={ts:0,text:{},img:{},hide:{},nav:{},copy:{},spoilers:{}},PUB=null,ORIG={},KEEP=false;
+var OVR={ts:0,text:{},textBase:{},img:{},hide:{},nav:{},copy:{},spoilers:{}},PUB=null,ORIG={},KEEP=false;
 var SHELL_HEADER=(document.querySelector('header.top')||{outerHTML:''}).outerHTML;
 var SHELL_FOOTER=(document.querySelector('footer.legal-footer')||{outerHTML:''}).outerHTML;
 try{var emb=document.getElementById('kvm-ovr');if(emb&&emb.textContent.trim().length>2)OVR=normOvr(JSON.parse(emb.textContent))}catch(e){}
-function normOvr(o){o=o||{};var imgs=Object.assign({},o.img||{});Object.keys(imgs).forEach(function(k){if(k.indexOf('a-')===0&&/^(?:https?:)?\/\/(?:[^/]+\.)?(?:wikipedia\.org|wikimedia\.org)(?:[/:]|$)/i.test(imgs[k]))delete imgs[k]});return {ts:o.ts||0,text:o.text||{},img:imgs,hide:o.hide||{},nav:o.nav||{},copy:o.copy||{},spoilers:o.spoilers||{},pos:o.pos||{}}}
+function normOvr(o){o=o||{};var imgs=Object.assign({},o.img||{});Object.keys(imgs).forEach(function(k){if(k.indexOf('a-')===0&&/^(?:https?:)?\/\/(?:[^/]+\.)?(?:wikipedia\.org|wikimedia\.org)(?:[/:]|$)/i.test(imgs[k]))delete imgs[k]});var texts=Object.assign({},o.text||{}),bases=Object.assign({},o.textBase||{});if(texts['c.kang.ab']==='Изгнанный в Квантовый мир вариант Канга'){delete texts['c.kang.ab'];delete bases['c.kang.ab']}return {ts:o.ts||0,text:texts,textBase:bases,img:imgs,hide:o.hide||{},nav:o.nav||{},copy:o.copy||{},spoilers:o.spoilers||{},pos:o.pos||{}}}
 function clone(o){return JSON.parse(JSON.stringify(o))}
 PUB=clone(OVR);
 var TXT_DEF={'home.title':'Архив КВМ','home.lead':'Что смотреть, в каком порядке и как всё связано — без спойлеров, если вы их не хотите.','home6.hero.title':'Киновселенная Marvel','home6.hero.lead':'Энциклопедия фильмов, сериалов и героев Marvel. Выбирайте порядок просмотра, исследуйте истории и находите связи между событиями.'};
@@ -843,16 +843,18 @@ function withBaseData(fn){Object.keys(ORIG).forEach(function(k){var r=ref(k);if(
 // Какие группы данных нужны странице. Поиск, каталог, хронология и главная работают на основных данных.
 function dataNeeds(h){if(!window.KVMData)return [];if(ADM.can||ADM.edit)return KVMData.groups();
   if(/^(f|c)-/.test(h)||h.indexOf('ep-')===0)return ['details'];if(h==='map')return ['maps','geo'];if(h==='post-credits')return ['details'];if(/^p-/.test(h))return ['maps'];return []}
+function overrideTextIsCurrent(ovr,key,base){return !Object.prototype.hasOwnProperty.call(ovr.textBase||{},key)||ovr.textBase[key]===base}
+function rememberTextBase(key,base){OVR.textBase=OVR.textBase||{};if(Object.prototype.hasOwnProperty.call(OVR.text,key))OVR.textBase[key]=base;else delete OVR.textBase[key]}
 function applyOVR(){Object.keys(ORIG).forEach(function(k){var r=ref(k);if(r)r[0][r[1]]=ORIG[k]});ORIG={};
   Object.keys(ORIGINAL_APPEARANCE_TEXT).forEach(function(id){AREG[id].description=ORIGINAL_APPEARANCE_TEXT[id]});ORIGINAL_APPEARANCE_TEXT={};
-  Object.keys(OVR.text).forEach(function(k){var r=ref(k);if(!r)return;var parts=appearanceTextKey(k).split('.'),id=parts[0]==='c'&&parts[2]==='note'?parts.slice(3).join('.')+'::'+parts[1]:parts[0]==='project-appearance'?parts[1]+'::'+parts[2]:null;
+  Object.keys(OVR.text).forEach(function(k){var r=ref(k);if(!r||!overrideTextIsCurrent(OVR,k,r[0][r[1]]))return;var parts=appearanceTextKey(k).split('.'),id=parts[0]==='c'&&parts[2]==='note'?parts.slice(3).join('.')+'::'+parts[1]:parts[0]==='project-appearance'?parts[1]+'::'+parts[2]:null;
     if(id&&AREG[id]&&!Object.prototype.hasOwnProperty.call(ORIGINAL_APPEARANCE_TEXT,id))ORIGINAL_APPEARANCE_TEXT[id]=AREG[id].description;
     ORIG[k]=r[0][r[1]];r[0][r[1]]=OVR.text[k]});IMG=OVR.img;CTXC={};if(typeof buildSearch==='function'&&typeof sIdx!=='undefined')buildSearch()}
 function dirtyCount(){var n=0,a=OVR,b=PUB||{text:{},img:{},hide:{},nav:{},copy:{},spoilers:{},pos:{}};['text','img','hide','nav','copy','spoilers','pos'].forEach(function(f){var ks={};Object.keys(a[f]||{}).concat(Object.keys(b[f]||{})).forEach(function(k){ks[k]=1});Object.keys(ks).forEach(function(k){if(JSON.stringify((a[f]||{})[k])!==JSON.stringify((b[f]||{})[k]))n++})});return n}
 function saveDraft(){histPush();ADM.saveErr='';if(ADM.conflict){admBar();return}try{var js0=JSON.stringify(OVR);localStorage.setItem(DRAFT_KEY,js0);ADM.lastSaved=js0;ADM.savedAt=new Date()}catch(e){ADM.saveErr=(e&&e.name==='QuotaExceededError')?'не хватает места в браузере — опубликуйте или скачайте копию':'браузер не дал сохранить черновик';toast('Черновик не сохранён: '+ADM.saveErr)}admBar()}
 var DRAFT_KEY='kvm-draft:'+(window.KVMPaths?.current?'/':location.pathname||'')+':v1';
 function draftRead(){try{var d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');return d&&typeof d==='object'&&!Array.isArray(d)?normOvr(d):null}catch(e){return null}}
-var OVERRIDE_FIELDS=['text','img','hide','nav','copy','spoilers','pos'];
+var OVERRIDE_FIELDS=['text','textBase','img','hide','nav','copy','spoilers','pos'];
 function overrideEqual(a,b){return OVERRIDE_FIELDS.every(function(k){return JSON.stringify(a[k]||{})===JSON.stringify(b[k]||{})})}
 function acceptPublished(pub,authoritative){
   var latest=normOvr(pub),base=PUB||normOvr({}),local=OVR,dirty=!overrideEqual(local,base);
@@ -863,8 +865,8 @@ function acceptPublished(pub,authoritative){
     OVERRIDE_FIELDS.forEach(function(k){var keys={};
       Object.keys(base[k]||{}).concat(Object.keys(local[k]||{})).forEach(function(x){keys[x]=1});
       Object.keys(keys).forEach(function(x){
-        if(JSON.stringify(local[k][x])===JSON.stringify(base[k][x]))return;
-        if(Object.prototype.hasOwnProperty.call(local[k],x))merged[k][x]=local[k][x];else delete merged[k][x]
+        if(JSON.stringify((local[k]||{})[x])===JSON.stringify((base[k]||{})[x]))return;
+        if(Object.prototype.hasOwnProperty.call(local[k]||{},x))merged[k][x]=local[k][x];else delete merged[k][x]
       })
     });
     OVR=merged;
@@ -1166,12 +1168,13 @@ function eventView(e){var eps=(e.episodeIds||[]).map(function(id){return EP_LOOK
   '<section><h2>Где это показано</h2><div class="grid" style="margin-top:14px">'+e.pr.map(card).join('')+'</div>'+
   (eps.length?'<div class="chips" style="margin-top:10px">'+eps.map(function(ref){return '<a class="chip" href="'+episodeHref(ref.e)+'">'+esc(ref.e.meta.title)+' · С'+ref.e.meta.season+'Э'+ref.e[0]+'</a>'}).join('')+'</div>':'')+
   '</section>'+(e.ch.length?'<section><h2>Кто участвовал</h2><div class="hgrid" style="margin-top:14px">'+e.ch.filter(function(id){return C[id]}).map(function(id){return hcard(C[id])}).join('')+'</div></section>':'')}
+function placeVersions(x){var id=x.versionOf||x.id,versions=D.pl.filter(function(p){return p.versionOf===id});if(!versions.length)return '';var list=[PL[id]].concat(versions).filter(function(p){return p&&p.id!==x.id});return '<section><h2>Другие реальности</h2><div class="chips">'+list.map(function(p){return '<a class="chip" href="#p-'+esc(p.id)+'">'+esc(p.n)+(p.id===id?' (Земля-616)':'')+'</a>'}).join('')+'</div></section>'}
 function placeView(x){var TT={e:'Место на Земле',c:'Космос',r:'Измерение или пространство',u:'Вселенная',o:'Особая локация'},mcu=x.pr.filter(function(id){return MCU[P[id].s]}),oth=x.pr.filter(function(id){return !MCU[P[id].s]});
-  return '<button class="back" type="button" data-back>← Назад</button><div class="panel place-summary">'+placeMeta(x)+'<h1>'+esc(x.n)+'</h1><div class="badges"><span class="chip">'+TT[x.t]+'</span>'+(placeAtlasContext(x)?'<a class="chip" href="#map" data-show-on-map="'+x.id+'">Показать на карте Marvel</a>':'')+'</div>'+
+  return '<button class="back" type="button" data-back>← Назад</button><div class="panel place-summary">'+placeMeta(x)+'<h1>'+esc(x.n)+'</h1><div class="badges"><span class="chip">'+TT[x.t]+'</span>'+(x.universe==='earth-616'?'<span class="chip">Земля-616</span>':x.versionOf?'<span class="chip">Другая реальность</span>':'')+(placeAtlasContext(x)?'<a class="chip" href="#map" data-show-on-map="'+x.id+'">Показать на карте Marvel</a>':'')+'</div>'+
   (imgSrc('pl-'+x.id)?'<div class="place-image"><button type="button" data-zoom-key="pl-'+x.id+'" class="portrait-trigger" aria-label="Увеличить фото места"><img loading="lazy" src="'+esc(imgSrc('pl-'+x.id))+'" alt="'+esc(x.n)+'"></button></div>':'')+imgOneBtn('pl-'+x.id)+'<p class="about" style="margin-top:16px">'+(ADM.edit?E('pl.'+x.id+'.ab',x.ab,ctxP(x.pr),x.id):spField('pl.'+x.id,x.ab,x.pr,ctxP(x.pr),x.id))+'</p></div>'+
-  placeLocalMap(x)+(placeHasGeo(x)&&!placeChildren(x).length?'':placeScheme(x))+(x.interiorZones?'<section><h2>Внутри локации</h2><div class="chips">'+x.interiorZones.map(function(n){return '<span class="chip">'+esc(n)+'</span>'}).join('')+'</div></section>':'')+placeSceneRefs(x)+
+  placeLocalMap(x)+placeVersions(x)+(x.versionOf||placeHasGeo(x)&&!placeChildren(x).length?'':placeScheme(x))+(x.interiorZones?'<section><h2>Внутри локации</h2><div class="chips">'+x.interiorZones.map(function(n){return '<span class="chip">'+esc(n)+'</span>'}).join('')+'</div></section>':'')+placeSceneRefs(x)+
   (x.ev.length?'<section><h2>Что здесь произошло</h2><ul class="tl" style="margin-top:16px">'+x.ev.map(evItem).join('')+'</ul></section>':'')+
-  (mcu.length?'<section><h2>Проекты КВМ</h2><div class="grid" style="margin-top:14px">'+mcu.map(card).join('')+'</div></section>':'')+(oth.length?'<section><h2>Вне КВМ</h2><div class="grid" style="margin-top:14px">'+oth.map(card).join('')+'</div></section>':'')+sourceLinks(x)}
+  (mcu.length?'<section><h2>'+(x.versionOf?'Проекты этой реальности':'Проекты КВМ')+'</h2><div class="grid" style="margin-top:14px">'+mcu.map(card).join('')+'</div></section>':'')+(oth.length?'<section><h2>'+(x.versionOf?'Проекты этой реальности':'Вне КВМ')+'</h2><div class="grid" style="margin-top:14px">'+oth.map(card).join('')+'</div></section>':'')+sourceLinks(x)}
 
 // ---------- картинки (общие для всех, грузит только админ) ----------
 function dataUrlToBlob(u){var a=u.split(','),m=a[0].match(/:(.*?);/)[1],b=atob(a[1]),n=b.length,arr=new Uint8Array(n);while(n--)arr[n]=b.charCodeAt(n);return new Blob([arr],{type:m})}
@@ -1265,9 +1268,9 @@ function setText(key,val,everywhere){var r=ref(key);if(!r)return;if(!val&&/\.(t|
   var orig=key in ORIG?ORIG[key]:r[0][r[1]],current=r[0][r[1]];
   if(everywhere){clearCopyLocals(orig);var fields=textFields();if(!fields.some(function(f){return f.key===key}))fields.push({key:key,value:current});fields.forEach(function(f){var rr=ref(f.key);if(!rr)return;
       var baseline=f.key in ORIG?ORIG[f.key]:rr[0][rr[1]];
-      if(baseline===orig||rr[0][rr[1]]===current){if(val===baseline)delete OVR.text[f.key];else OVR.text[f.key]=val}});
+      if(baseline===orig||rr[0][rr[1]]===current){if(val===baseline)delete OVR.text[f.key];else OVR.text[f.key]=val;rememberTextBase(f.key,baseline)}});
     if(val===orig)delete OVR.copy[copyKey('*',orig)];else OVR.copy[copyKey('*',orig)]=val;
-  }else{if(val===orig){delete OVR.text[key];if(OVR.copy[copyKey('*',orig)]!==undefined)OVR.copy[copyKey(textScope(key),orig)]=orig}else OVR.text[key]=val}
+  }else{if(val===orig){delete OVR.text[key];if(OVR.copy[copyKey('*',orig)]!==undefined)OVR.copy[copyKey(textScope(key),orig)]=orig}else OVR.text[key]=val;rememberTextBase(key,orig)}
   applyOVR();saveDraft();rerender();var results=document.querySelector('[data-content-results]');if(results){var q=document.querySelector('[data-content-query]');results.innerHTML=contentResults(q?q.value:'')}
 }
 function contentEditor(){return '<div class="modal" id="admset" role="dialog" aria-modal="true" aria-label="Все тексты"><div class="modal-c panel pad"><div class="sec-h"><h2>Все тексты сайта</h2><button class="btn" type="button" data-adm="close">Закрыть</button></div><p class="muted">Найдите название, описание, текст серии или маршрута. Здесь также доступны подписи и подсказки элементов текущей страницы. Показаны первые 80 совпадений в каждом списке — уточните запрос, чтобы найти нужный текст.</p><input class="ed-ta" type="search" data-content-query placeholder="Поиск по текстам" aria-label="Поиск по текстам"><div data-content-results>'+contentResults('')+'</div></div></div>'}
@@ -1340,7 +1343,7 @@ function admInit(){
     .then(function(j){if(j)acceptPublished(j)}).catch(function(){}).then(admCaps)
 }
 function admCaps(){if(window.KVM_PUBLIC||!window.claude||!window.claude.use)return;
-  window.claude.use('user').then(function(u){return u?u.canEdit():false}).then(function(ok){if(!ok)return;ADM.can=true;ADM.on=true;window.__kvmAdmin={setImg:function(k,u){OVR.img[k]=u;IMG=OVR.img;saveDraft()},setText:function(k,v){OVR.text[k]=v;applyOVR();saveDraft()}};
+  window.claude.use('user').then(function(u){return u?u.canEdit():false}).then(function(ok){if(!ok)return;ADM.can=true;ADM.on=true;window.__kvmAdmin={setImg:function(k,u){OVR.img[k]=u;IMG=OVR.img;saveDraft()},setText:function(k,v){var r=ref(k),base=k in ORIG?ORIG[k]:r&&r[0][r[1]];OVR.text[k]=v;if(r)rememberTextBase(k,base);applyOVR();saveDraft()}};
     // Draft is restored by admInit; capability detection cannot reset it.
     LASTSNAP=JSON.stringify(OVR);window.claude.use('artifact').then(function(a){ADM.art=a}).catch(function(){});window.claude.use('assets').then(function(a){ADM.assets=a}).catch(function(){});
     applyNav();admBar();rerender()}).catch(function(){})}

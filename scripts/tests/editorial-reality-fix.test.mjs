@@ -1,0 +1,9 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {guideData,read} from '../lib/guide-source.mjs';
+const d=guideData(), p=new Map(d.p.map(x=>[x.id,x])), l=new Map(d.pl.map(x=>[x.id,x]));
+test('First Avenger includes the conclusion and modern epilogue',()=>{assert.match(p.get('cap1').sto,/Таймс-сквер/);assert.match(p.get('cap1').sto,/Ник Фьюри/);assert.match(p.get('cap1').sto,/Говард Старк находит Тессеракт/);});
+test('New York realities have separate reciprocal links',()=>{const main=l.get('new-york');assert.equal(main.universe,'earth-616');const variants=d.pl.filter(x=>x.versionOf==='new-york');assert.equal(variants.length,9);for(const v of variants)for(const id of v.pr){assert.ok(!main.pr.includes(id));assert.ok(p.get(id).pl.includes(v.id));assert.ok(!p.get(id).pl.includes(main.id));}for(const id of main.pr)assert.ok(p.get(id).pl.includes(main.id));});
+test('What If episode connections are individually explained',()=>{for(const e of Object.values(d.episodes))for(const c of e.connections||[])assert.doesNotMatch(c.text,/История использует персонажей или ключевую развилку/);});
+test('Kang has an expanded biography without the old override',()=>{const o=JSON.parse(read('content.json'));assert.ok(!Object.hasOwn(o.text,'c.kang.ab'));assert.match(d.c.find(x=>x.id==='kang').ab,/не подтверждена/);assert.equal(p.get('wandavision').t,'ВандаВижн');});
+test('text override applies only to the base version it was authored against',()=>{const fn=read('assets/js/app.js').match(/function overrideTextIsCurrent\(ovr,key,base\)\{[^\n]+\}/)[0];const current=new Function(fn+';return overrideTextIsCurrent')();assert.equal(current({textBase:{k:'old'}},'k','new'),false);assert.equal(current({textBase:{k:'old'}},'k','old'),true);assert.equal(current({},'k','new'),true);});
