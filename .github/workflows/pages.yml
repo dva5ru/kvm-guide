@@ -21,9 +21,37 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: ${{ steps.pages.outputs.directory }}
-  deploy:
+  publication-order:
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      pages: read
+    outputs:
+      current: ${{ steps.ready.outputs.current }}
+    steps:
+      - id: ready
+        name: Wait for the branch publication when Pages builds from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          site=$(gh api "repos/$GITHUB_REPOSITORY/pages")
+          if jq -e '.build_type == "legacy" and .source.branch == "main"' <<< "$site" >/dev/null; then
+            while [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]; do
+              status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=dynamic&per_page=100" \
+                --jq '[.workflow_runs[] | select(.path == "dynamic/pages/pages-build-deployment")][0].status // "pending"')
+              if [[ "$status" == "completed" ]]; then break; fi
+              sleep 10
+            done
+          fi
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then echo "current=true" >> "$GITHUB_OUTPUT"; fi
+  deploy:
+    needs: publication-order
+    if: needs.publication-order.outputs.current == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
