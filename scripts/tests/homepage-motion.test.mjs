@@ -57,9 +57,29 @@ test('motion respects reduced movement and browsers without IntersectionObserver
 test('KVM motion remains subtle, responsive and accessible',()=>{
   assert.match(css,/\.h6-page\.h6-motion-ready \.h6-motion-item/,'scoped reveal styling');
   assert.match(css,/transition-delay:var\(--h6-motion-delay/,'staggered cards keep their delays');
-  assert.match(css,/@media \(min-width:1000px\) and \(prefers-reduced-motion: no-preference\)/,'depth effect is desktop only');
+  assert.match(css,/\.h6-space-world\{transform:translate3d[^}]*--h6-flight/,'the orbital layers use scroll progress');
   assert.match(css,/@media \(max-width:760px\) and \(prefers-reduced-motion: no-preference\)/,'mobile motion is shorter');
   assert.match(css,/@media \(prefers-reduced-motion: reduce\)/,'visitor preference is respected');
+});
+
+test('orbital motion computes scroll progress and detaches its frame on navigation',t=>{
+  const s=loadGuide();t.after(s.close);
+  const {g,w,doc}=s;
+  let id=0;const frames=new Map();
+  w.matchMedia=()=>({matches:false});
+  w.requestAnimationFrame=cb=>{frames.set(++id,cb);return id};
+  w.cancelAnimationFrame=key=>frames.delete(key);
+  g.go('home');
+  const stage=doc.querySelector('.h6-space-stage');
+  stage.getBoundingClientRect=()=>({top:-300,bottom:400,height:700});
+  const callbacks=[...frames.values()];frames.clear();callbacks.forEach(cb=>cb());
+  assert.equal(stage.style.getPropertyValue('--h6-flight'),'0.429');
+  w.dispatchEvent(new w.Event('scroll'));
+  assert.ok(frames.size);
+  g.go('catalog');
+  assert.equal(frames.size,0);
+  w.dispatchEvent(new w.Event('scroll'));
+  assert.equal(frames.size,0);
 });
 
 test('interior catalog cards reveal on scroll without touching atlas maps',async t=>{

@@ -805,7 +805,7 @@ try{var emb=document.getElementById('kvm-ovr');if(emb&&emb.textContent.trim().le
 function normOvr(o){o=o||{};var imgs=Object.assign({},o.img||{});Object.keys(imgs).forEach(function(k){if(k.indexOf('a-')===0&&/^(?:https?:)?\/\/(?:[^/]+\.)?(?:wikipedia\.org|wikimedia\.org)(?:[/:]|$)/i.test(imgs[k]))delete imgs[k]});return {ts:o.ts||0,text:o.text||{},img:imgs,hide:o.hide||{},nav:o.nav||{},copy:o.copy||{},spoilers:o.spoilers||{},pos:o.pos||{}}}
 function clone(o){return JSON.parse(JSON.stringify(o))}
 PUB=clone(OVR);
-var TXT_DEF={'home.title':'Архив КВМ','home.lead':'Что смотреть, в каком порядке и как всё связано — без спойлеров, если вы их не хотите.','home6.hero.title':'Киновселенная Marvel','home6.hero.lead':'Энциклопедия фильмов, сериалов и героев Marvel. Выбирайте порядок просмотра, исследуйте истории и находите связи между событиями.'};
+var TXT_DEF={'home.title':'Архив КВМ','home.lead':'Что смотреть, в каком порядке и как всё связано — без спойлеров, если вы их не хотите.','home6.hero.title':'Архив КВМ','home6.hero.lead':'Фильмы, сериалы и герои киновселенной Marvel. Узнайте, с чего начать просмотр, где впервые появился герой и как связаны события разных проектов.'};
 // Old Groot notes still address their original subject after the split.
 function appearanceTextKey(key){var k=key.split('.'),aliases=D.characterAppearanceAliases||{},cid;
   if(k[0]==='c'&&k[2]==='note'&&(cid=aliases[k.slice(3).join('.')+'::'+k[1]]))return 'c.'+cid+'.note.'+k.slice(3).join('.');

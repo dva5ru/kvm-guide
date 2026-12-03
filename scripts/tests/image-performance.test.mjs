@@ -3,20 +3,15 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {html,loadGuide} from './guide-dom.mjs';
 
-test('first screen prioritizes hero photos and defers other cards', t => {
+test('first screen uses inline vector art while catalog photos remain lazy',t=>{
   const s=loadGuide();t.after(s.close);
-  const imgs={};
-  for(const id of ['tony','steve','thor','bruce','natasha','clint'])imgs['c-'+id]='img/'+id+'.jpg';
-  imgs['f-iron-man']='img/iron-man.jpg';
-  s.g.setOvr({img:imgs});
+  s.g.setOvr({img:{'f-iron-man':'img/iron-man.jpg'}});
   s.g.go('home');
-  const portraits=[...s.doc.querySelectorAll('.h6-portrait img')];
-  assert.equal(portraits.length,6);
-  assert.ok(portraits.every(img=>img.getAttribute('loading')==='eager'));
-  assert.ok(portraits.slice(0,2).every(img=>img.getAttribute('fetchpriority')==='high'));
-  assert.equal(portraits[2].getAttribute('fetchpriority'),'auto');
+  assert.equal(s.doc.querySelectorAll('.h6-space-stage img, .h6-space-stage video, .h6-space-stage canvas').length,0);
+  assert.equal(s.doc.querySelectorAll('.h6-space-art svg').length,2);
   const poster=s.doc.querySelector('.h6-way-poster img');
-  if(poster){assert.equal(poster.getAttribute('loading'),'lazy');assert.equal(poster.getAttribute('fetchpriority'),'low')}
+  assert.equal(poster.getAttribute('loading'),'lazy');
+  assert.equal(poster.getAttribute('fetchpriority'),'low');
 });
 
 test('SVG map images remain available without IntersectionObserver', t => {
