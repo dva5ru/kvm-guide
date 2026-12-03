@@ -12,20 +12,37 @@
   try{manifest=JSON.parse(document.getElementById('kvm-data-files').textContent)}catch(e){return showError('Список файлов данных повреждён.')}
   var lazy=manifest.lazy||{},loaded={},pending={},merger=function(fn){fn()};
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function staticPage(m){
+    return !!(m&&m.dataset.staticPath===location.pathname&&m.querySelector('h1'));
+  }
   function showError(detail,title,retry){
     var m=document.getElementById('main');if(!m)return;
-    m.innerHTML='<div class="load-fail" role="alert" style="padding:24px;font:16px system-ui;max-width:640px">'+
-      '<h2>'+esc(title||'Не удалось загрузить данные сайта')+'</h2><p>Проверьте подключение к интернету и попробуйте ещё раз.</p>'+
+    var keep=staticPage(m);
+    var old=document.getElementById('kvm-data-notice');if(old)old.remove();
+    var box=document.createElement('div');box.id='kvm-data-notice';box.className='load-fail';box.setAttribute('role','alert');
+    box.style.cssText='padding:24px;font:16px system-ui;max-width:640px';
+    box.innerHTML='<h2>'+esc(keep?'Часть функций пока недоступна':title||'Не удалось загрузить данные сайта')+'</h2>'+
+      '<p>'+(keep?'Страницу можно читать. Попробуйте снова загрузить интерактивные функции.':'Не удалось получить файлы с сервера. Попробуйте ещё раз.')+'</p>'+
       (detail?'<p style="color:#596070;font-size:14px">'+esc(detail)+'</p>':'')+
-      '<p><button type="button" id="kvm-retry">Повторить</button></p></div>';
-    var b=document.getElementById('kvm-retry');if(b)b.addEventListener('click',retry||boot);
+      '<p><button type="button" id="kvm-retry">Повторить</button></p>';
+    if(!keep)m.replaceChildren();
+    m.prepend(box);
+    box.querySelector('button').addEventListener('click',function(){box.remove();(retry||boot)()});
   }
   function getJSON(file){
-    var url=file.path+(file.hash?'?v='+file.hash:'');
-    return fetch(url).then(function(r){
-      if(!r.ok)throw new Error('Файл '+file.path+' не загрузился (ответ сервера '+r.status+').');
-      return r.json().catch(function(){throw new Error('Файл '+file.path+' повреждён.')});
-    },function(){throw new Error('Нет связи с сервером при загрузке '+file.path+'.')});
+    var legacy=file.path+(file.hash?'?v='+file.hash:'');
+    function read(url,options){
+      return fetch(url,options).then(function(r){
+        if(!r.ok)throw new Error('Файл '+file.path+' не загрузился (ответ сервера '+r.status+').');
+        return r.json().catch(function(){throw new Error('Файл '+file.path+' повреждён.')});
+      },function(){throw new Error('Нет связи с сервером при загрузке '+file.path+'.')});
+    }
+    return read(file.releaseURL||legacy).catch(function(){
+      // Eligible CDN keys differ by path rather than query. An escaped first
+      // letter resolves to the same file at the origin but avoids a stale 404.
+      var alt=legacy.replace(/(^|\/)([a-z])(?=[^/]+$)/i,function(_,slash,letter){return slash+'%'+letter.charCodeAt(0).toString(16)});
+      return read(alt,{cache:'reload'});
+    });
   }
   // Как вливать подробности (тот же порядок, что в scripts/lib/data-merge.mjs)
   function mergeAppearanceDetails(D,details){var idx={};D.appearances.forEach(function(a){idx[a.id]=a});
@@ -58,9 +75,9 @@
   var started=false;
   function boot(){
     var m=document.getElementById('main');
-    if(m && m.dataset.staticPath!==location.pathname)m.innerHTML='<p data-kvm-loading style="padding:24px;color:#596070">Загружаю Архив КВМ…</p>';
+    if(m && !staticPage(m))m.innerHTML='<p data-kvm-loading style="padding:24px;color:#596070">Загружаю Архив КВМ…</p>';
     var extra=editorWanted()?groups():[];
-    var published = m && m.dataset.staticPath ? fetch('content.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}):null;
+    var published = m && m.dataset.staticPath ? fetch(manifest.content||'content.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}):null;
     if(published)window.KVMPublished=published;
     Promise.all(manifest.files.map(getJSON)).then(function(parts){
       var all={},D={};

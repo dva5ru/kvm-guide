@@ -4,6 +4,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
+from hashlib import sha1
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
@@ -46,6 +47,24 @@ class Page(HTMLParser):
         if self.field:
             self.tags[self.field] = self.tags.get(self.field, '') + data
 
+def check_release_assets():
+    html = (root / 'index.html').read_text()
+    match = re.search(r'<script type="application/json" id="kvm-data-files">(.*?)</script>', html, re.S)
+    if not match:
+        errors.append('Missing release manifest')
+        return
+    manifest = json.loads(match[1])
+    paths = [manifest.get('app'), manifest.get('content')]
+    for file in manifest['files'] + [f for group in manifest.get('lazy', {}).values() for f in group]:
+        paths.append(file.get('releaseURL'))
+    paths.extend(re.findall(r'(?:src|href)="(/assets/(?:css|js)/[^"]+)"', html))
+    for url in set(paths):
+        filename = re.fullmatch(r'/(.+)\.([a-f0-9]{10})(\.[a-z]+)', url or '')
+        target = root / (url or '').lstrip('/')
+        if not filename or not target.is_file() or sha1(target.read_bytes()).hexdigest()[:10] != filename[2]:
+            errors.append(f'Missing or stale versioned release asset: {url}')
+
+check_release_assets()
 urls = sitemap('sitemap.xml')
 public = set(urls)
 if len(public) != len(urls):
