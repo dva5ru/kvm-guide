@@ -2,7 +2,7 @@ import {appendFileSync,cpSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,wri
 import {resolve,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {guideData,read} from './lib/guide-source.mjs';
-import {assetHash} from './stamp-assets.mjs';
+import {assetHash,manifestFiles,readManifest,MANIFEST_RE} from './stamp-assets.mjs';
 import {createRenderer,describe,esc,inventory,metaHTML,normalizeBody} from './lib/seo-pages.mjs';
 import '../assets/js/paths.js';
 
@@ -26,6 +26,23 @@ for(const name of readdirSync(root)){
 pages.set('article-army',{id:'article-army',technical:true});
 for(const name of copyNames) cpSync(new URL(name,root),join(destination,name),{recursive:true});
 
+// A query string is not a new CDN path. Give each release a fresh path for
+// boot-critical assets, leaving the old URLs available for previous HTML.
+const manifest=readManifest(original);
+if(!manifest)throw Error('Missing data manifest');
+const versioned=new Map();
+function versionedFile(path){
+  path=path.replace(/^\//,'').split('?')[0];
+  if(!versioned.has(path)){
+    const name=path.replace(/(\.[a-z]+)$/i,'.'+assetHash(path)+'$1');
+    cpSync(new URL(path,root),join(destination,name));
+    versioned.set(path,name);
+  }
+  return versioned.get(path);
+}
+for(const file of manifestFiles(manifest))file.releaseURL='/'+versionedFile(file.path);
+manifest.app='/'+versionedFile(manifest.app);
+manifest.content='/'+versionedFile('content.json');
 const base='<base href="/" data-archive-paths>';
 const script=name=>'<script src="/assets/js/'+name+'.js?v='+assetHash('assets/js/'+name+'.js')+'"></script>';
 const {GA4_ID='',METRIKA_ID=''}=process.env;
@@ -37,7 +54,9 @@ const shell=original.replace(/<script (src="assets\/js\/|id="kvm-loader")/g,'<sc
   .replace(/<link rel="preload" as="script" href="assets\/js\/app\.js[^"]*">/,'')
 .replace('<meta charset="utf-8">','<meta charset="utf-8">\n'+head)
   .replace(/<title>[^<]*<\/title>|<link rel="canonical"[^>]*>|<meta (?:name="(?:description|twitter:image)"|property="og:(?:title|description|url|image[^"]*)")[^>]*>/g,'')
-  .replace(/href="#([^"]+)"/g,(match,r)=>pathFor(r)?'href="'+esc(pathFor(r))+'"':match);
+  .replace(/href="#([^"]+)"/g,(match,r)=>pathFor(r)?'href="'+esc(pathFor(r))+'"':match)
+  .replace(MANIFEST_RE,(_,open,body,close)=>open+JSON.stringify(manifest)+close)
+  .replace(/((?:src|href)=")\/?(assets\/(?:css|js)\/[^"?#]+)\?v=[0-9a-f]+(")/g,(_,start,path,end)=>start+'/'+versionedFile(path)+end);
 function write(path,name,body){
   const dir=join(destination,path);
   mkdirSync(dir,{recursive:true});
