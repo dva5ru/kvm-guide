@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 import {loadGuide,click,editMode,input} from './guide-dom.mjs';
 
-const SECTION_NAMES=['Киновселенная Marvel','Как смотреть КВМ','В фокусе','Что посмотреть','Недавно вышло','Скоро','История персонажа','Случайное открытие'];
+const SECTION_NAMES=['Архив КВМ','Как смотреть КВМ','В фокусе','Что посмотреть','Недавно вышло','Скоро','История персонажа','Случайное открытие'];
 
 test('concept-six homepage shows sections in approved order and retains working routes',t=>{
   const s=loadGuide();t.after(s.close);const {doc,errors}=s;
@@ -13,18 +13,12 @@ test('concept-six homepage shows sections in approved order and retains working 
   assert.deepEqual(sections.map(x=>x.classList.contains('h6-hero')?'hero':x.className.match(/h6-(ways|focus|analysis|picks|recent|upcoming|history|random)/)?.[1]),
     ['hero','ways','focus','picks','recent','upcoming','history','random']);
   for(const name of SECTION_NAMES)assert.ok(doc.querySelector('main').textContent.includes(name),name);
-  const heroes=doc.querySelectorAll('.h6-portrait[href^="#c-"]');
-  assert.equal(heroes.length,6,'six original Avengers character links');
-  assert.deepEqual([...heroes].map(x=>x.getAttribute('href')),['#c-tony','#c-steve','#c-thor','#c-bruce','#c-natasha','#c-clint']);
-  assert.ok(doc.querySelector('.h6-hero-copy h1'),'text column remains in place');
-  assert.ok(doc.querySelector('.h6-hero-art[role="group"][aria-label="Шесть оригинальных Мстителей"]'),'independent visual column');
-  // The DOM fixture does not load persisted image assignments; verify the published image registry instead.
-  const imageRegistry=JSON.parse(readFileSync(new URL('../../content.json',import.meta.url),'utf8')).img;
-  for(const id of ['tony','steve','thor','bruce','natasha','clint']){
-    const src=imageRegistry['c-'+id];
-    assert.ok(src,'portrait image assignment exists for '+id);
-    assert.ok(readFileSync(new URL('../../'+src.split('?')[0],import.meta.url)).byteLength>0,'portrait image file exists for '+id);
-  }
+  assert.equal(doc.querySelector('.h6-hero h1').textContent,'Архив КВМ');
+  assert.match(doc.querySelector('.h6-hero .h6-lead').textContent,/киновселенной Marvel/);
+  assert.ok(doc.querySelector('.h6-space-art[aria-hidden="true"]'));
+  assert.ok(doc.querySelectorAll('.h6-space-stars circle').length>50);
+  assert.deepEqual([...doc.querySelectorAll('.h6-space-index-links a')].map(a=>a.getAttribute('href')),['#catalog','#heroes','#map']);
+  assert.ok(doc.querySelector('.h6-space-index a[href="#timeline"]'));
   assert.equal(doc.querySelectorAll('.h6-picks-grid a').length,4);
   assert.ok(doc.querySelector('.top-v6 nav.tabs a[href="#watch"]'));
   assert.ok(doc.querySelector('.top-v6 #q'));
@@ -108,20 +102,36 @@ test('narrative descriptions show without spoiler protection',t=>{
   assert.equal(s.errors.length,0,s.errors.join('\n'));
 });
 
-test('hero stylesheet has subtle diagonal separators and slanted outer edges',()=>{
-  const css=readFileSync(new URL('../../assets/css/home-v6.css',import.meta.url),'utf8');
-  assert.match(css,/\.h6-hero-art\{[^}]*--h6-slice-divider-half:1\.5px;/,'3px total diagonal gap between photos');
-  assert.match(css,/\.h6-hero-art\{[^}]*display:flex;gap:0;/,'separators come from clipped panel edges, not rectangular gutters');
-  assert.match(css,/\.h6-hero-art\{[^}]*background:inherit;/,'gaps and outer corners use the hero background, not black bars');
-  assert.match(css,/\.h6-portrait\{[^}]*margin-left:calc\(-1 \* var\(--h6-slice-overlap\)\)/,'each slanted slice retains its overlap');
-  assert.match(css,/\.h6-portrait\{[^}]*clip-path:polygon\(calc\(var\(--h6-slice-overlap\) \+ var\(--h6-slice-divider-half\)\)/,'each interior panel has a diagonal inset');
-  assert.match(css,/\.h6-portrait:first-child\{[^}]*clip-path:polygon\(var\(--h6-slice-overlap\) 0/,'first portrait keeps a slanted left edge');
-  assert.match(css,/\.h6-portrait:last-child\{[^}]*calc\(100% - var\(--h6-slice-overlap\)\) 100%/,'last portrait keeps a slanted right edge');
-  assert.match(css,/@media\(max-width:1000px\)\{[\s\S]*?flex-direction:column/,'stacked layout on tablets');
-  assert.match(css,/@media\(max-width:520px\)\{[\s\S]*?overflow-x:auto/,'horizontal scrolling on narrow phones');
-  assert.match(css,/\.h6-portrait-5 \.h6-portrait-img\{/,'six original Avengers still use individual image framing');
+test('homepage index counts grow from registry data and reset focus to the start of the index',t=>{
+  const s=loadGuide();t.after(s.close);const {doc,w,g}=s;
+  const count=()=>Number(doc.querySelector('.h6-space-index-links a[href="#catalog"] .h6-index-count').textContent.replace(/[^0-9]/g,''));
+  const original=count();
+  const selected=g.D.p.find(p=>p.s==='canon');
+  g.D.p.push({...selected,id:'homepage-test-release',r:'2026-01-01'});
+  g.go('home');
+  assert.equal(count(),original+1);
+  click(w,doc.querySelector('[data-h6-explore]'));
+  assert.equal(doc.activeElement.id,'h6-space-index');
+  g.getOvr().nav.map=1;g.go('home');
+  assert.equal(doc.querySelector('.h6-space-index-links a[href="#map"]'),null);
+  assert.equal(s.errors.length,0,s.errors.join('\n'));
 });
 
+test('nearest confirmed premiere updates from the catalog and follows homepage visibility',t=>{
+  const s=loadGuide();t.after(s.close);const {doc,g}=s;
+  const ids=['doomsday','secret-wars','black-panther-3','x-men-mcu'];
+  for(const p of g.D.p.filter(p=>ids.includes(p.id)))p.r='2099-12-31';
+  const next=g.D.p.find(p=>p.id==='secret-wars');
+  next.r='2099-01-02';
+  g.go('home');
+  assert.equal(doc.querySelector('.h6-space-next').getAttribute('href'),'#f-secret-wars');
+  assert.match(doc.querySelector('.h6-space-next').textContent,/2099/);
+  next.r='2000-01-02';
+  g.go('home');
+  assert.notEqual(doc.querySelector('.h6-space-next').getAttribute('href'),'#f-secret-wars');
+  g.getOvr().hide['h.soon@home']=1;g.go('home');
+  assert.equal(doc.querySelector('.h6-space-next'),null);
+});
 
 test('published analytic essays are hidden but preserved',t=>{
   const s=loadGuide();t.after(s.close);const {doc,errors}=s;

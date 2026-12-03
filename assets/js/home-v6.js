@@ -50,14 +50,64 @@
     return ctx.SPW(ids||[],'<p>'+esc(line)+'</p>');
   }
   function actorName(c){return (c.n||'').split(' / ')[0]}
+  // Stable star positions keep the static page and the hydrated page identical.
+  function starField(){
+    var seed=616;
+    function next(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+    return Array.from({length:94},function(_,i){
+      return '<circle cx="'+(next()*900).toFixed(1)+'" cy="'+(next()*660).toFixed(1)+'" r="'+(i%13===0?1.55:.45+next()*.62).toFixed(2)+'" opacity="'+(.25+next()*.65).toFixed(2)+'"/>';
+    }).join('');
+  }
+  var stars=starField();
+  function spaceArt(){
+    return '<div class="h6-space-art" aria-hidden="true">'+
+      '<svg class="h6-space-stars" viewBox="0 0 900 660" preserveAspectRatio="xMidYMid slice" focusable="false"><g fill="#e1dcf0">'+stars+'</g></svg>'+
+      '<div class="h6-space-flare"></div><div class="h6-space-world">'+
+      '<svg viewBox="0 0 800 720" focusable="false"><defs>'+
+      '<radialGradient id="h6-world-halo"><stop offset=".49" stop-color="#f14c34" stop-opacity="0"/><stop offset=".59" stop-color="#ff512f" stop-opacity=".34"/><stop offset=".73" stop-color="#902272" stop-opacity=".11"/><stop offset="1" stop-color="#541939" stop-opacity="0"/></radialGradient>'+
+      '<radialGradient id="h6-world-body" cx=".28" cy=".2" r=".79"><stop stop-color="#663134"/><stop offset=".42" stop-color="#2c1b29"/><stop offset=".72" stop-color="#130e19"/><stop offset="1" stop-color="#0b0b13"/></radialGradient>'+
+      '<linearGradient id="h6-world-rim" x1="0" x2=".95" y1="0" y2=".8"><stop stop-color="#ffcc9a"/><stop offset=".27" stop-color="#ff7657"/><stop offset=".57" stop-color="#d64051" stop-opacity=".6"/><stop offset="1" stop-color="#863e7a" stop-opacity=".06"/></linearGradient>'+
+      '<linearGradient id="h6-orbit" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffc0a8" stop-opacity="0"/><stop offset=".35" stop-color="#ff9d80" stop-opacity=".83"/><stop offset=".7" stop-color="#e26099" stop-opacity=".7"/><stop offset="1" stop-color="#fb8b7c" stop-opacity="0"/></linearGradient>'+
+      '<clipPath id="h6-world-clip"><circle cx="430" cy="355" r="189"/></clipPath></defs>'+
+      '<circle cx="430" cy="355" r="327" fill="url(#h6-world-halo)"/>'+
+      '<g fill="none" stroke="#9984b4" stroke-opacity=".22"><circle cx="430" cy="355" r="242" stroke-dasharray="2 7"/><circle cx="430" cy="355" r="272"/><path d="M430 62v35m0 514v36M138 355h37m510 0h38"/><ellipse cx="430" cy="355" rx="341" ry="104" transform="rotate(-23 430 355)"/></g>'+
+      '<circle cx="430" cy="355" r="190" fill="url(#h6-world-body)" stroke="url(#h6-world-rim)" stroke-width="2.5"/>'+
+      '<g clip-path="url(#h6-world-clip)" fill="none" stroke="#dd8b91" stroke-opacity=".19" stroke-width="1">'+
+      '<path d="M255 248c105-63 153 89 329 22M252 267c159-53 142 88 340 30M246 283c107-20 177 94 360 44M241 300c153 4 175 91 376 47M235 334c143-20 181 110 382 42M241 373c117-24 229 99 377 29M253 412c113-12 189 87 354 32M274 460c104 10 151 66 302 34"/>'+
+      '<path d="M255 294c40-77 78-91 141-129" stroke-opacity=".55" stroke-width="2"/></g>'+
+      '<g transform="rotate(-23 430 355)" fill="none" stroke="url(#h6-orbit)"><path d="M91 355a339 100 0 0 0 678 0" stroke-width="1.85"/><path d="M102 355a328 119 0 0 0 656 0" stroke-width=".8"/><path d="M149 355a281 87 0 0 0 562 0" stroke-width=".5"/></g>'+
+      '<g stroke="#ffc2a3" fill="#ffb193"><circle cx="222" cy="453" r="3"/><circle cx="650" cy="254" r="2"/><circle cx="640" cy="470" r="4" fill="#170f1c"/><path d="M158 197v16m-8-8h16M701 386v12m-6-6h12" stroke-opacity=".64"/></g>'+
+      '</svg></div><div class="h6-space-shadow"></div><span class="h6-space-coordinates">ЗЕМЛЯ-616 <i></i> ОСНОВНАЯ ВСЕЛЕННАЯ</span></div>';
+  }
+  function orbitalArrow(extra){
+    return '<svg class="h6-space-arrow'+(extra?' '+extra:'')+'" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 12 12 4M5 4h7v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
   function hero(ctx){
-    var people=['tony','steve','thor','bruce','natasha','clint'];
-    return '<section class="h6-hero" aria-labelledby="h6-hero-heading"><div class="h6-hero-copy">'+
-      '<span class="h6-eyebrow">ИСТОРИИ · ГЕРОИ · ВСЕЛЕННЫЕ</span>'+
-      '<h1 id="h6-hero-heading">'+headline(ctx,'home6.hero.title','Киновселенная Marvel')+'</h1>'+
-      '<p class="h6-lead">'+headline(ctx,'home6.hero.lead','Энциклопедия фильмов, сериалов и героев Marvel. Выбирайте порядок просмотра, исследуйте истории и находите связи между событиями.')+'</p>'+
-      '<div class="h6-actions"><a class="h6-button h6-button-red" href="#watch">Как начать смотреть</a><a class="h6-button h6-button-outline" href="#encyclopedia">Исследовать истории</a></div>'+
-      '</div><div class="h6-hero-art" role="group" aria-label="Шесть оригинальных Мстителей">'+people.map(function(id,i){var c=ctx.C[id];if(!c)return '';return '<a class="h6-portrait h6-portrait-'+i+'" href="#c-'+esc(id)+'" aria-label="Открыть карточку: '+esc(c.n)+'">'+photoPanel(ctx,'c-'+id,c.n,'h6-portrait-img',i<2?'high':'eager')+'<span>'+esc(actorName(c))+'</span></a>'}).join('')+'</div></section>';
+    var next=future(ctx).find(function(p){return releaseDate(p)});
+    var launch=next&&!ctx.isHid('h.soon','home')&&!ctx.OVR.nav.catalog?
+      '<a class="h6-space-next" href="#f-'+esc(next.id)+'"><span>Ближайшая премьера · '+esc(ctx.fdate(releaseDate(next)))+'</span><strong>'+esc(next.t)+'</strong>'+orbitalArrow()+'</a>':'';
+    return '<section class="h6-hero h6-space-intro" aria-labelledby="h6-hero-heading"><div class="h6-space-stage">'+
+      spaceArt()+'<div class="h6-hero-copy"><span class="h6-eyebrow"><i aria-hidden="true"></i> НЕЗАВИСИМАЯ ЭНЦИКЛОПЕДИЯ MARVEL</span>'+
+      '<h1 id="h6-hero-heading">'+headline(ctx,'home6.hero.title','Архив КВМ')+'</h1>'+
+      '<p class="h6-lead">'+headline(ctx,'home6.hero.lead','Фильмы, сериалы и герои киновселенной Marvel. Узнайте, с чего начать просмотр, где впервые появился герой и как связаны события разных проектов.')+'</p>'+
+      '<div class="h6-actions"><a class="h6-button h6-button-red" href="#watch">С чего начать '+orbitalArrow()+'</a><a class="h6-button h6-button-outline" href="#catalog">Открыть каталог</a></div>'+
+      '</div><div class="h6-space-dock"><button class="h6-space-scroll" data-h6-explore type="button" aria-controls="h6-space-index"><span aria-hidden="true">↓</span> Что внутри архива</button>'+launch+'</div></div>'+
+      archiveIndex(ctx)+'</section>';
+  }
+  function archiveIndex(ctx){
+    var number=new Intl.NumberFormat('ru-RU'),plural=new Intl.PluralRules('ru-RU');
+    var visible=function(route){return ctx.ADM.edit||!ctx.OVR.nav[route]};
+    var entries=[
+      ['01','catalog','Каталог',ctx.D.p.filter(function(p){return !p.editionOf&&p.s!=='hidden'&&!ctx.isHid('f-'+p.id,'catalog')}).length,['проект','проекта','проектов'],'Фильмы, сериалы и спецвыпуски.'],
+      ['02','heroes','Герои',ctx.D.c.filter(function(c){return !ctx.isHid('c-'+c.id,'heroes')}).length,['карточка персонажа','карточки персонажей','карточек персонажей'],'Появления, биографии и разные версии героев.'],
+      ['03','map','Карта',ctx.D.pl.filter(function(p){return !ctx.isHid('p-'+p.id,'map')}).length,['место','места','мест'],'От Нью-Йорка до Асгарда и других миров.']
+    ].filter(function(row){return visible(row[1])});
+    return '<div class="h6-space-index" id="h6-space-index" tabindex="-1"><div class="h6-space-index-lead"><span>ПУТЕВОДИТЕЛЬ ПО КВМ</span>'+
+      '<h2>Что внутри архива</h2><p>Начните с хронологии или откройте знакомого героя. Из карточки можно перейти к его появлениям, местам и связанным событиям.</p>'+
+      (visible('timeline')?'<a href="#timeline">Открыть хронологию '+orbitalArrow()+'</a>':'')+'</div>'+
+      '<nav class="h6-space-index-links" aria-label="Что внутри архива">'+entries.map(function(row){
+        return '<a href="#'+row[1]+'"><span class="h6-index-no" aria-hidden="true">'+row[0]+'</span><span class="h6-index-title">'+row[2]+'</span><span class="h6-index-count">'+number.format(row[3])+' '+row[4][({one:0,few:1,many:2})[plural.select(row[3])]??2]+'</span><span class="h6-index-note">'+row[5]+'</span>'+orbitalArrow('h6-index-arrow')+'</a>';
+      }).join('')+'</nav></div>';
   }
   function watchWays(ctx){
     var byRelease=ctx.D.p.filter(function(p){return visibleProject(p)&&p.s==='canon'&&validDate(p.r)&&p.r<=ctx.todayStr()}).sort(function(a,b){return a.r.localeCompare(b.r)})[0];
@@ -306,35 +356,29 @@
     targets.forEach(function(item){reveal.observe(item.element)});
     observers.push(reveal);
 
-    // Tiny scroll-linked depth effect, only on the desktop hero and only while visible.
-    var hero=page.querySelector('.h6-hero');
-    if(!hero||!('requestAnimationFrame' in window))return;
-    var scheduled=false,alive=true;
-    function update(){
-      scheduled=false;
-      if(!alive||!hero.isConnected)return;
-      if(window.innerWidth<1000){
-        hero.style.removeProperty('--h6-hero-shift');
-        return;
-      }
-      var rect=hero.getBoundingClientRect(),height=window.innerHeight||800;
-      if(rect.bottom<0||rect.top>height)return;
-      var delta=(height*.5-(rect.top+rect.height*.5))*.055;
-      var shift=Math.max(-18,Math.min(18,delta));
-      hero.style.setProperty('--h6-hero-shift',shift.toFixed(1)+'px');
+  }
+  function mountSpace(reduced){
+    var stage=document.querySelector('.h6-space-stage');
+    if(!stage||reduced||!window.requestAnimationFrame)return;
+    var activeFrame=null;
+    function draw(){
+      activeFrame=null;
+      if(!stage.isConnected)return;
+      var rect=stage.getBoundingClientRect();
+      if(rect.bottom<0||rect.top>window.innerHeight)return;
+      var p=Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height)));
+      stage.style.setProperty('--h6-flight',p.toFixed(3));
     }
-    function requestUpdate(){
-      if(scheduled||!alive)return;
-      scheduled=true;
-      window.requestAnimationFrame(update);
+    function queue(){
+      if(activeFrame===null)activeFrame=window.requestAnimationFrame(draw);
     }
-    window.addEventListener('scroll',requestUpdate,{passive:true});
-    window.addEventListener('resize',requestUpdate,{passive:true});
-    requestUpdate();
+    window.addEventListener('scroll',queue,{passive:true});
+    window.addEventListener('resize',queue,{passive:true});
+    queue();
     motionCleanup=function(){
-      alive=false;
-      window.removeEventListener('scroll',requestUpdate);
-      window.removeEventListener('resize',requestUpdate);
+      if(activeFrame!==null)window.cancelAnimationFrame(activeFrame);
+      window.removeEventListener('scroll',queue);
+      window.removeEventListener('resize',queue);
     };
   }
   function unmount(){
@@ -359,6 +403,7 @@
       var btn=root.querySelector('[data-h6-toggle]');if(btn&&reduced){btn.textContent='▶';btn.setAttribute('aria-pressed','true');btn.setAttribute('aria-label','Возобновить автоматическое переключение')}
     });
     mountMotion(reduced);
+    mountSpace(reduced);
     ticker=setInterval(tick,250);
   }
   function targetOptions(ctx){
@@ -415,6 +460,12 @@
     ctxNow.OVR.text['home6.'+type]=JSON.stringify(values);ctxNow.saveDraft();if(typeof d.close==='function')d.close();d.remove();ctxNow.rerender();
   }
   function click(e){
+    var explore=e.target.closest('[data-h6-explore]');
+    if(explore){
+      var index=document.getElementById('h6-space-index');
+      if(index){index.focus({preventScroll:true});index.scrollIntoView({behavior:motionReduced()?'auto':'smooth',block:'start'})}
+      return;
+    }
     if(!ctxNow)return;
     var target=e.target.closest('[data-h6-way],[data-h6-step],[data-h6-toggle],[data-h6-shuffle],[data-h6-edit],[data-h6-move],[data-h6-save]');
     if(!target)return;
